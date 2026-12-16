@@ -2,10 +2,10 @@
 locale = "en"
 
 +++ faber
-import from "./apple" let apple
+import from "./apple"
 import from "./config" let cfg
-import from "./disk" let disk
-import from "./growth" let growth
+import from "./disk"
+import from "./growth"
 
 const string PRIVACY_URL = "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
 const string NOTIFICATIONS_URL = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
@@ -71,9 +71,7 @@ class LoadedConfig {
 fn default_config_path(string home) → string {
     let string ∪ none env_path ← apple.env("DISKWATCH_CONFIG")
     if env_path ≢ null {
-        if env_path.length() ≻ 0 {
-            return cfg.expand_path(env_path, home)
-        }
+        if env_path.length() ≻ 0 then return cfg.expand_path(env_path, home)
     }
     return "§/.config/diskwatch/config.toml"(home)
 }
@@ -88,20 +86,7 @@ fn resolve_config_paths(cfg.DiskwatchConfig c) → cfg.DiskwatchConfig {
     for from c.whole let w {
         resolved_whole.append(apple.resolve_path(w))
     }
-    return cfg.DiskwatchConfig {
-        volume ← volume,
-        sample_interval ← c.sample_interval,
-        warn_percents ← c.warn_percents,
-        critical_percent ← c.critical_percent,
-        rearm_margin ← c.rearm_margin,
-        full_warn ← c.full_warn,
-        full_critical ← c.full_critical,
-        roots ← resolved_roots,
-        whole ← resolved_whole,
-        growth_rules ← c.growth_rules,
-        idle_age ← c.idle_age,
-        idle_count ← c.idle_count
-    }
+    return cfg.DiskwatchConfig { volume ← volume, sample_interval ← c.sample_interval, warn_percents ← c.warn_percents, critical_percent ← c.critical_percent, rearm_margin ← c.rearm_margin, full_warn ← c.full_warn, full_critical ← c.full_critical, roots ← resolved_roots, whole ← resolved_whole, growth_rules ← c.growth_rules, idle_age ← c.idle_age, idle_count ← c.idle_count }
 }
 
 fn load_config(string home) → LoadedConfig {
@@ -114,44 +99,39 @@ fn load_config(string home) → LoadedConfig {
     do {
         let cfg.DiskwatchConfig parsed ← resolve_config_paths(cfg.parse_config(content, home))
         return LoadedConfig { path ← path, config ← parsed, problem ← null }
-    } catch err {
+    }
+    catch err {
         let cfg.DiskwatchConfig fallback ← resolve_config_paths(cfg.defaults(home))
         return LoadedConfig { path ← path, config ← fallback, problem ← "§"(err) }
     }
 }
 
 fn severity_name(int sev) → string {
-    if sev ≡ disk.SEVERITY_CRITICAL {
-        return "critical"
-    }
-    if sev ≡ disk.SEVERITY_WARNING {
-        return "warning"
-    }
+    if sev ≡ disk.SEVERITY_CRITICAL then return "critical"
+    if sev ≡ disk.SEVERITY_WARNING then return "warning"
     return "normal"
 }
 
 fn severity_symbol(int sev) → string {
-    if sev ≡ disk.SEVERITY_CRITICAL {
-        return "exclamationmark.triangle.fill"
-    }
+    if sev ≡ disk.SEVERITY_CRITICAL then return "exclamationmark.triangle.fill"
     return "internaldrive"
 }
 
 fn format_percent(f64 pct) → string {
-    let int whole ← pct ↦ int via half_even ⊥ 0
+    let int whole ↤ pct via half_even ⊥ 0
     return "§%"(whole)
 }
 
 fn format_percent_1dp(f64 pct) → string {
-    let int tenths ← (pct * 10.0) ↦ int via half_even ⊥ 0
+    let int tenths ↤ pct * 10.0 via half_even ⊥ 0
     let int whole ← tenths / 10
     let int frac ← tenths % 10
     return "§.§%"(whole, frac)
 }
 
 fn format_gb_per_min(f64 bytes_per_sec) → string {
-    let f64 gb_min ← (bytes_per_sec * 60.0) / 1000000000.0
-    let int tenths ← (gb_min * 10.0) ↦ int via half_even ⊥ 0
+    let f64 gb_min ← bytes_per_sec * 60.0 / 1000000000.0
+    let int tenths ↤ gb_min * 10.0 via half_even ⊥ 0
     let int whole ← tenths / 10
     let int frac ← tenths % 10
     return "§.§ GB/min"(whole, frac)
@@ -160,18 +140,14 @@ fn format_gb_per_min(f64 bytes_per_sec) → string {
 fn max_window(list<cfg.GrowthRule> rules) → f64 {
     mut f64 best ← 3600.0
     for from rules let r {
-        if r.window ≻ best {
-            best ← r.window
-        }
+        if r.window ≻ best then best ← r.window
     }
     return best
 }
 
 fn is_snoozed(AppState st, f64 now) → bool {
     let f64 ∪ none until ← st.snoozed_until
-    if until ≡ null {
-        return false
-    }
+    if until ≡ null then return false
     return until ≻ now
 }
 
@@ -180,13 +156,9 @@ fn overall_severity(AppState st) → int {
     let disk.DiskSample ∪ none samp ← st.last_sample
     if samp ≢ null {
         let f64 pct ← disk.sample_percent_used(samp)
-        if pct ≽ st.config.critical_percent {
-            return disk.SEVERITY_CRITICAL
-        }
+        if pct ≽ st.config.critical_percent then return disk.SEVERITY_CRITICAL
         for from st.config.warn_percents let w {
-            if pct ≽ w and sev ≺ disk.SEVERITY_WARNING {
-                sev ← disk.SEVERITY_WARNING
-            }
+            if pct ≽ w and sev ≺ disk.SEVERITY_WARNING then sev ← disk.SEVERITY_WARNING
         }
     }
     return sev
@@ -227,12 +199,13 @@ fn handle_disk_sample(mut AppState st, disk.DiskSample sample) → void {
             let string body ← "Only § free of §"(growth.format_bytes(available), growth.format_bytes(total))
             apple.notify_post("disk-critical", title, body, "")
         }
-        if ¬st.usage_dismissed {
+        if ¬ st.usage_dismissed {
             let string title ← "Disk § full"(format_percent(pct))
             let string detail ← "Only § free of §"(growth.format_bytes(available), growth.format_bytes(total))
             apple.hud_show("usage", title, detail)
         }
-    } else {
+    }
+    else {
         st.usage_dismissed ← false
         apple.hud_hide("usage")
     }
@@ -245,13 +218,14 @@ fn handle_disk_sample(mut AppState st, disk.DiskSample sample) → void {
             let string body ← "§ free right now"(growth.format_bytes(available))
             apple.notify_post("disk-full-critical", title, body, "")
         }
-        if ¬st.full_dismissed {
+        if ¬ st.full_dismissed {
             let string eta ← when ttf ≢ null then growth.format_duration(ttf) else "soon"
             let string title ← "Disk full in §"(eta)
             let string detail ← "§ free — sustained fill rate"(growth.format_bytes(available))
             apple.hud_show("full", title, detail)
         }
-    } else {
+    }
+    else {
         st.full_dismissed ← false
         apple.hud_hide("full")
         if events.full_severity ≡ disk.SEVERITY_WARNING and events.full_rose {
@@ -277,7 +251,7 @@ fn handle_index_report(mut AppState st, apple.IndexSnapshot snap) → void {
 
     st.folders_read ← folders
     growth.history_record(mut st.history, now, sizes)
-    if ¬is_snoozed(st, now) {
+    if ¬ is_snoozed(st, now) {
         let list<growth.GrowthCandidate> cands ← growth.history_candidates(st.history, st.config.growth_rules, unit_paths)
         let list<growth.GrowthAlert> alerts ← growth.alerter_fire(mut st.alerter, cands, now)
         let int total ← alerts.length()
@@ -314,7 +288,7 @@ fn append_growth_section(mut list<apple.MenuItem> items, AppState st, string hea
 }
 
 fn append_idle_section(mut list<apple.MenuItem> items, AppState st, f64 now) → void {
-    let int days ← (st.config.idle_age / 86400.0) ↦ int via half_even ⊥ 14
+    let int days ↤ st.config.idle_age / 86400.0 via half_even ⊥ 14
     items.append(apple.menu_header("Idle build folders (§+ days)"(days)))
     let apple.IndexSnapshot ∪ none snap ← st.last_snapshot
     if snap ≡ null {
@@ -327,7 +301,7 @@ fn append_idle_section(mut list<apple.MenuItem> items, AppState st, f64 now) →
         return
     }
     for from idle let u {
-        let int age_days ← ((now - u.newest) / 86400.0) ↦ int via trunc ⊥ 0
+        let int age_days ↤ (now - u.newest) / 86400.0 via trunc ⊥ 0
         let string amount ← growth.format_bytes(u.bytes)
         let string label ← growth.short_label(u.path, st.home)
         items.append(apple.menu_reveal(amount, label, " (§d)"(age_days), u.path))
@@ -336,18 +310,12 @@ fn append_idle_section(mut list<apple.MenuItem> items, AppState st, f64 now) →
 
 fn append_root_warnings(mut list<apple.MenuItem> items, AppState st) → void {
     let apple.IndexSnapshot ∪ none snap ← st.last_snapshot
-    if snap ≡ null {
-        return
-    }
+    if snap ≡ null then return
     mut list<string> denied ← []
     for from snap.root_states let rs {
-        if rs.state ≡ "denied" {
-            denied.append(rs.root)
-        }
+        if rs.state ≡ "denied" then denied.append(rs.root)
     }
-    if denied.length() ≡ 0 {
-        return
-    }
+    if denied.length() ≡ 0 then return
     items.append(apple.menu_separator())
     items.append(apple.menu_header("Full Disk Access needed"))
     for from denied let root {
@@ -364,22 +332,20 @@ fn build_menu(AppState st) → list<apple.MenuItem> {
     let disk.DiskSample ∪ none samp ← st.last_sample
     if samp ≢ null {
         let f64 pct ← disk.sample_percent_used(samp)
-        let string summary ← "§ free of § (§ used)"(
-            growth.format_bytes(samp.available),
-            growth.format_bytes(samp.total),
-            format_percent_1dp(pct)
-        )
+        let string summary ← "§ free of § (§ used)"(growth.format_bytes(samp.available), growth.format_bytes(samp.total), format_percent_1dp(pct))
         items.append(apple.menu_label(summary, true, false))
         let f64 ∪ none rate ← disk.trend_fill_rate(st.trend, st.trend.short_window)
         let f64 ∪ none ttf ← disk.trend_time_to_full(st.trend)
         if rate ≢ null and rate ≻ 100000.0 {
             if ttf ≢ null {
                 items.append(apple.menu_label("Filling at § — full in §"(format_gb_per_min(rate), growth.format_duration(ttf)), false, false))
-            } else {
+            }
+            else {
                 items.append(apple.menu_label("Filling at §"(format_gb_per_min(rate)), false, false))
             }
         }
-    } else {
+    }
+    else {
         items.append(apple.menu_label("Reading disk space…", true, false))
     }
 
@@ -390,13 +356,13 @@ fn build_menu(AppState st) → list<apple.MenuItem> {
         items.append(apple.menu_label("Config error (using defaults): §"(problem), false, false))
     }
 
-    if ¬apple.notify_allowed() {
+    if ¬ apple.notify_allowed() {
         items.append(apple.menu_separator())
         items.append(apple.menu_action("Notifications are off — Open Settings…", "open_notifications", "", "", "", true))
     }
 
     let apple.IndexSnapshot ∪ none snap ← st.last_snapshot
-    if snap ≡ null or ¬snap.live {
+    if snap ≡ null or ¬ snap.live {
         items.append(apple.menu_separator())
         items.append(apple.menu_label("Indexing folders… (§ read)"(st.folders_read), false, false))
     }
@@ -416,10 +382,11 @@ fn build_menu(AppState st) → list<apple.MenuItem> {
     # 5. Controls
     items.append(apple.menu_separator())
     if is_snoozed(st, now) {
-        let f64 until ← st.snoozed_until coalesce now
+        let f64 until ← st.snoozed_until ⁇ now
         let string clock ← apple.format_clock_time(until)
         items.append(apple.menu_action("Resume growth alerts (snoozed until §)"(clock), "resume", "", "", "", true))
-    } else {
+    }
+    else {
         items.append(apple.menu_action("Snooze growth alerts for 2 hours", "snooze", "", "", "", true))
     }
     items.append(apple.menu_action("Rescan folders now", "rescan", "", "", "r", true))
@@ -430,35 +397,17 @@ fn build_menu(AppState st) → list<apple.MenuItem> {
 }
 
 # --- Served Diskwatch routes (`@ianzepp/diskwatch:*`) ---
-
 answer 'dw:init' () → AppState {
     apple.set_policy("accessory")
     let string home ← apple.home_dir()
     let LoadedConfig loaded ← load_config(home)
     let f64 keep ← max_window(loaded.config.growth_rules)
 
-    let AppState st ← AppState {
-        home ← home,
-        config_path ← loaded.path,
-        config ← loaded.config,
-        config_problem ← loaded.problem,
-        trend ← disk.new_disk_trend(),
-        alerts ← disk.new_disk_alerts(loaded.config),
-        history ← growth.new_growth_history(keep),
-        alerter ← growth.new_growth_alerter(loaded.config.growth_rules),
-        last_sample ← null,
-        last_snapshot ← null,
-        folders_read ← 0,
-        snoozed_until ← null,
-        usage_dismissed ← false,
-        full_dismissed ← false
-    }
+    let AppState st ← AppState { home ← home, config_path ← loaded.path, config ← loaded.config, config_problem ← loaded.problem, trend ← disk.new_disk_trend(), alerts ← disk.new_disk_alerts(loaded.config), history ← growth.new_growth_history(keep), alerter ← growth.new_growth_alerter(loaded.config.growth_rules), last_sample ← null, last_snapshot ← null, folders_read ← 0, snoozed_until ← null, usage_dismissed ← false, full_dismissed ← false }
 
     update_status_button(st)
     let string ∪ none init_problem ← loaded.problem
-    if init_problem ≢ null {
-        apple.notify_post("config-error", "Diskwatch config error — using defaults", init_problem, loaded.path)
-    }
+    if init_problem ≢ null then apple.notify_post("config-error", "Diskwatch config error — using defaults", init_problem, loaded.path)
 
     apple.index_start(loaded.config.roots, loaded.config.whole, "index-v1.json")
     apple.start_timer(loaded.config.sample_interval)
@@ -473,11 +422,7 @@ answer 'dw:tick' (AppState st) → void {
 }
 
 answer 'dw:disk_sample' (mut DiskSampleMsg msg) → void {
-    let disk.DiskSample sample ← disk.DiskSample {
-        time ← msg.time,
-        total ← msg.total,
-        available ← msg.available
-    }
+    let disk.DiskSample sample ← disk.DiskSample { time ← msg.time, total ← msg.total, available ← msg.available }
     handle_disk_sample(mut msg.st, sample)
 }
 
@@ -499,17 +444,23 @@ answer 'dw:menu_action' (mut MenuActionMsg msg) → void {
     let string act ← msg.action
     if act ≡ "reveal" {
         apple.reveal(msg.payload)
-    } elif act ≡ "open_privacy" {
+    }
+    elif act ≡ "open_privacy" {
         apple.open_url(PRIVACY_URL)
-    } elif act ≡ "open_notifications" {
+    }
+    elif act ≡ "open_notifications" {
         apple.open_url(NOTIFICATIONS_URL)
-    } elif act ≡ "snooze" {
+    }
+    elif act ≡ "snooze" {
         msg.st.snoozed_until ← apple.now_secs() + SNOOZE_SECONDS
-    } elif act ≡ "resume" {
+    }
+    elif act ≡ "resume" {
         msg.st.snoozed_until ← null
-    } elif act ≡ "rescan" {
+    }
+    elif act ≡ "rescan" {
         apple.index_rescan()
-    } elif act ≡ "quit" {
+    }
+    elif act ≡ "quit" {
         apple.quit()
     }
 }
@@ -517,7 +468,8 @@ answer 'dw:menu_action' (mut MenuActionMsg msg) → void {
 answer 'dw:hud_closed' (mut HudClosedMsg msg) → void {
     if msg.slot ≡ "usage" {
         msg.st.usage_dismissed ← true
-    } elif msg.slot ≡ "full" {
+    }
+    elif msg.slot ≡ "full" {
         msg.st.full_dismissed ← true
     }
 }
@@ -531,13 +483,12 @@ answer 'dw:check_config' (string path) → string {
     let string home ← apple.home_dir()
     let string resolved ← cfg.expand_path(path, home)
     let string ∪ none text ← apple.read_text(resolved)
-    if text ≡ null {
-        return "ERR: cannot read §"(resolved)
-    }
+    if text ≡ null then return "ERR: cannot read §"(resolved)
     do {
         let cfg.DiskwatchConfig ? ← cfg.parse_config(text, home)
         return "OK"
-    } catch err {
+    }
+    catch err {
         return "ERR: §"(err)
     }
 }
@@ -553,9 +504,7 @@ fn sort_units_desc(list<apple.UnitRow> units) → list<apple.UnitRow> {
         for range i + 1 ‥ n let j {
             let apple.UnitRow a ← out[j]
             let apple.UnitRow b ← out[best]
-            if a.bytes ≻ b.bytes or (a.bytes ≡ b.bytes and a.path ≺ b.path) {
-                best ← j
-            }
+            if a.bytes ≻ b.bytes or (a.bytes ≡ b.bytes and a.path ≺ b.path) then best ← j
         }
         if best ≢ i {
             let apple.UnitRow tmp ← out[i]
@@ -583,12 +532,9 @@ answer 'dw:run_report' () → string {
         let disk.DiskSample samp ← disk.DiskSample { time ← vol.time, total ← vol.total, available ← vol.available }
         let f64 pct ← disk.sample_percent_used(samp)
         lines.append("Volume: §"(loaded.config.volume))
-        lines.append("Space:  § free of § (§ used)"(
-            growth.format_bytes(vol.available),
-            growth.format_bytes(vol.total),
-            format_percent_1dp(pct)
-        ))
-    } else {
+        lines.append("Space:  § free of § (§ used)"(growth.format_bytes(vol.available), growth.format_bytes(vol.total), format_percent_1dp(pct)))
+    }
+    else {
         lines.append("Volume: § (unavailable)"(loaded.config.volume))
     }
 
@@ -597,9 +543,7 @@ answer 'dw:run_report' () → string {
     lines.append("Scanned § folders (§ units)"(snap.folders, snap.units.length()))
 
     for from snap.root_states let rs {
-        if rs.state ≢ "ok" {
-            lines.append("  [§] §"(rs.state, growth.format_path(rs.root, home)))
-        }
+        if rs.state ≢ "ok" then lines.append("  [§] §"(rs.state, growth.format_path(rs.root, home)))
     }
 
     lines.append("")
@@ -611,15 +555,16 @@ answer 'dw:run_report' () → string {
         lines.append("  §  [§]  §"(growth.format_bytes(u.bytes), u.kind, growth.format_path(u.path, home)))
     }
 
-    let int days ← (loaded.config.idle_age / 86400.0) ↦ int via half_even ⊥ 14
+    let int days ↤ loaded.config.idle_age / 86400.0 via half_even ⊥ 14
     lines.append("")
     lines.append("Idle build folders (§+ days):"(days))
     let list<apple.UnitRow> idle ← growth.pick_idle_builds(snap.units, now, loaded.config.idle_age, loaded.config.idle_count)
     if idle.length() ≡ 0 {
         lines.append("  (none)")
-    } else {
+    }
+    else {
         for from idle let u {
-            let int age_days ← ((now - u.newest) / 86400.0) ↦ int via trunc ⊥ 0
+            let int age_days ↤ (now - u.newest) / 86400.0 via trunc ⊥ 0
             lines.append("  §  (§d)  §"(growth.format_bytes(u.bytes), age_days, growth.format_path(u.path, home)))
         }
     }

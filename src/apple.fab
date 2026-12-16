@@ -128,44 +128,44 @@ answer 'apple:macos/index/save_now' () external → void
 
 @ public
 fn home_dir() → string {
-    return call 'apple:os/home_dir' ↦ string ⊥ ""
+    return call 'apple:os/home_dir' ⊥ ""
 }
 
 @ public
 fn env(string name) → string ∪ none {
-    let list<string> box ← call 'apple:os/env' (name) ↦ list<string> ⊥ []
+    let list<string> box ← call 'apple:os/env' (name) ⊥ []
     return box.get(0)
 }
 
 @ public
 fn now_secs() → f64 {
-    return call 'apple:os/now_secs' ↦ f64 ⊥ 0.0
+    return call 'apple:os/now_secs' ⊥ 0.0
 }
 
 @ public
 fn log(string msg) → void {
-    do { return call 'apple:os/log' (msg) ↦ void } catch err {}
+    call 'apple:os/log' (msg) ⊥ pass
 }
 
 @ public
 fn format_clock_time(f64 epoch_secs) → string {
-    return call 'apple:os/format_clock_time' (epoch_secs) ↦ string ⊥ ""
+    return call 'apple:os/format_clock_time' (epoch_secs) ⊥ ""
 }
 
 @ public
 fn read_text(string path) → string ∪ none {
-    let list<string> box ← call 'apple:fs/read_text' (path) ↦ list<string> ⊥ []
+    let list<string> box ← call 'apple:fs/read_text' (path) ⊥ []
     return box.get(0)
 }
 
 @ public
 fn resolve_path(string path) → string {
-    return call 'apple:fs/resolve_path' (path) ↦ string ⊥ path
+    return call 'apple:fs/resolve_path' (path) ⊥ path
 }
 
 @ public
 fn volume_space(string path) → VolumeSpace ∪ none {
-    let list<int> raw ← call 'apple:fs/volume_space' (path) ↦ list<int> ⊥ []
+    let list<int> raw ← call 'apple:fs/volume_space' (path) ⊥ []
     if raw.length() ≺ 3 {
         return null
     }
@@ -175,76 +175,72 @@ fn volume_space(string path) → VolumeSpace ∪ none {
 
 @ public
 fn request_volume_space(string path) → void {
-    do { return call 'apple:fs/request_volume_space' (path) ↦ void } catch err {}
+    call 'apple:fs/request_volume_space' (path) ⊥ pass
 }
 
 @ public
 fn set_policy(string policy) → void {
-    do { return call 'apple:app/set_policy' (policy) ↦ void } catch err {}
+    call 'apple:app/set_policy' (policy) ⊥ pass
 }
 
 @ public
 fn start_timer(f64 interval_secs) → void {
-    do { return call 'apple:app/start_timer' (interval_secs) ↦ void } catch err {}
+    call 'apple:app/start_timer' (interval_secs) ⊥ pass
 }
 
 @ public
 fn quit() → void {
-    do { return call 'apple:app/quit' ↦ void } catch err {}
+    call 'apple:app/quit' ⊥ pass
 }
 
 @ public
 fn set_button(string symbol, string title, string severity) → void {
-    let StatusButton btn ← StatusButton { symbol ← symbol, title ← title, severity ← severity }
-    do { return call 'apple:macos/menubar/set_button' (btn) ↦ void } catch err {}
+    call 'apple:macos/menubar/set_button' (StatusButton { symbol ← symbol, title ← title, severity ← severity }) ⊥ pass
 }
 
 @ public
 fn set_menu(list<MenuItem> items) → void {
-    do { return call 'apple:macos/menubar/set_menu' (items) ↦ void } catch err {}
+    call 'apple:macos/menubar/set_menu' (items) ⊥ pass
 }
 
 @ public
 fn reveal(string path) → void {
-    do { return call 'apple:macos/workspace/reveal' (path) ↦ void } catch err {}
+    call 'apple:macos/workspace/reveal' (path) ⊥ pass
 }
 
 @ public
 fn open_url(string url) → void {
-    do { return call 'apple:macos/workspace/open_url' (url) ↦ void } catch err {}
+    call 'apple:macos/workspace/open_url' (url) ⊥ pass
 }
 
 @ public
 fn notify_post(string id, string title, string body, string reveal_path) → void {
-    let NotifyReq req ← NotifyReq { id ← id, title ← title, body ← body, reveal_path ← reveal_path }
-    do { return call 'apple:notify/post' (req) ↦ void } catch err {}
+    call 'apple:notify/post' (NotifyReq { id ← id, title ← title, body ← body, reveal_path ← reveal_path }) ⊥ pass
 }
 
 @ public
 fn notify_allowed() → bool {
-    return call 'apple:notify/is_allowed' ↦ bool ⊥ false
+    return call 'apple:notify/is_allowed' ⊥ false
 }
 
 @ public
 fn hud_show(string slot, string title, string detail) → void {
-    let HudShow req ← HudShow { slot ← slot, title ← title, detail ← detail }
-    do { return call 'apple:macos/hud/show' (req) ↦ void } catch err {}
+    call 'apple:macos/hud/show' (HudShow { slot ← slot, title ← title, detail ← detail }) ⊥ pass
 }
 
 @ public
 fn hud_hide(string slot) → void {
-    do { return call 'apple:macos/hud/hide' (slot) ↦ void } catch err {}
+    call 'apple:macos/hud/hide' (slot) ⊥ pass
 }
 
 @ public
 fn index_start(list<string> roots, list<string> whole, string snapshot_name) → void {
-    let IndexInit req ← IndexInit { roots ← roots, whole ← whole, snapshot_name ← snapshot_name }
-    do { return call 'apple:macos/index/start' (req) ↦ void } catch err {}
+    call 'apple:macos/index/start' (IndexInit { roots ← roots, whole ← whole, snapshot_name ← snapshot_name }) ⊥ pass
 }
 
 @ public
 fn index_request_report() → void {
-    do { return call 'apple:macos/index/request_report' ↦ void } catch err {}
+    call 'apple:macos/index/request_report' ⊥ pass
 }
 
 @ public
@@ -279,18 +275,18 @@ fn decode_index_snapshot(list<string> rows) → IndexSnapshot {
 @ public
 fn index_scan_sync(list<string> roots, list<string> whole, string snapshot_name) → IndexSnapshot {
     let IndexInit req ← IndexInit { roots ← roots, whole ← whole, snapshot_name ← snapshot_name }
-    let list<string> rows ← call 'apple:macos/index/scan_sync' (req) ↦ list<string> ⊥ []
+    let list<string> rows ← call 'apple:macos/index/scan_sync' (req) ⊥ []
     return decode_index_snapshot(rows)
 }
 
 @ public
 fn index_rescan() → void {
-    do { return call 'apple:macos/index/rescan' ↦ void } catch err {}
+    call 'apple:macos/index/rescan' ⊥ pass
 }
 
 @ public
 fn index_save_now() → void {
-    do { return call 'apple:macos/index/save_now' ↦ void } catch err {}
+    call 'apple:macos/index/save_now' ⊥ pass
 }
 
 # --- Menu item constructors ---

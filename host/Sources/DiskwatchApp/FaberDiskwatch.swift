@@ -199,14 +199,7 @@ enum Apple {
     }
 
     static func log(_ p_msg: String) {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:os/log", opener: p_msg)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:os/log", opener: p_msg)).readVoid() } catch { _ = () } }()
     }
 
     static func format_clock_time(_ p_epoch_secs: Double) -> String {
@@ -233,104 +226,39 @@ enum Apple {
     }
 
     static func request_volume_space(_ p_path: String) {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:fs/request_volume_space", opener: p_path)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:fs/request_volume_space", opener: p_path)).readVoid() } catch { _ = () } }()
     }
 
     static func set_policy(_ p_policy: String) {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:app/set_policy", opener: p_policy)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:app/set_policy", opener: p_policy)).readVoid() } catch { _ = () } }()
     }
 
     static func start_timer(_ p_interval_secs: Double) {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:app/start_timer", opener: p_interval_secs)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:app/start_timer", opener: p_interval_secs)).readVoid() } catch { _ = () } }()
     }
 
     static func quit() {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:app/quit")).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:app/quit")).readVoid() } catch { _ = () } }()
     }
 
     static func set_button(_ p_symbol: String, _ p_title: String, _ p_severity: String) {
-        let l_btn: StatusButton = StatusButton(symbol: p_symbol, title: p_title, severity: p_severity)
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:macos/menubar/set_button", opener: l_btn)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:macos/menubar/set_button", opener: StatusButton(symbol: p_symbol, title: p_title, severity: p_severity))).readVoid() } catch { _ = () } }()
     }
 
     static func set_menu(_ p_items: [MenuItem]) {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:macos/menubar/set_menu", opener: p_items)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:macos/menubar/set_menu", opener: p_items)).readVoid() } catch { _ = () } }()
     }
 
     static func reveal(_ p_path: String) {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:macos/workspace/reveal", opener: p_path)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:macos/workspace/reveal", opener: p_path)).readVoid() } catch { _ = () } }()
     }
 
     static func open_url(_ p_url: String) {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:macos/workspace/open_url", opener: p_url)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:macos/workspace/open_url", opener: p_url)).readVoid() } catch { _ = () } }()
     }
 
     static func notify_post(_ p_id: String, _ p_title: String, _ p_body: String, _ p_reveal_path: String) {
-        let l_req: NotifyReq = NotifyReq(id: p_id, title: p_title, body: p_body, reveal_path: p_reveal_path)
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:notify/post", opener: l_req)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:notify/post", opener: NotifyReq(id: p_id, title: p_title, body: p_body, reveal_path: p_reveal_path))).readVoid() } catch { _ = () } }()
     }
 
     static func notify_allowed() -> Bool {
@@ -338,57 +266,27 @@ enum Apple {
     }
 
     static func hud_show(_ p_slot: String, _ p_title: String, _ p_detail: String) {
-        let l_req: HudShow = HudShow(slot: p_slot, title: p_title, detail: p_detail)
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:macos/hud/show", opener: l_req)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:macos/hud/show", opener: HudShow(slot: p_slot, title: p_title, detail: p_detail))).readVoid() } catch { _ = () } }()
     }
 
     static func hud_hide(_ p_slot: String) {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:macos/hud/hide", opener: p_slot)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:macos/hud/hide", opener: p_slot)).readVoid() } catch { _ = () } }()
     }
 
     static func index_start(_ p_roots: [String], _ p_whole: [String], _ p_snapshot_name: String) {
-        let l_req: IndexInit = IndexInit(roots: p_roots, whole: p_whole, snapshot_name: p_snapshot_name)
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:macos/index/start", opener: l_req)).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:macos/index/start", opener: IndexInit(roots: p_roots, whole: p_whole, snapshot_name: p_snapshot_name))).readVoid() } catch { _ = () } }()
     }
 
     static func index_request_report() {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:macos/index/request_report")).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:macos/index/request_report")).readVoid() } catch { _ = () } }()
     }
 
     static func decode_index_snapshot(_ p_rows: [String]) -> IndexSnapshot {
         var l_live: Bool = false
         var l_folders: Int = 0
-        var _fabbox_l_units: FaberRef<[UnitRow]> = FaberRef([])
+        let _fabbox_l_units: FaberRef<[UnitRow]> = FaberRef([])
         var l_units: [UnitRow] { get { _fabbox_l_units.value } set { _fabbox_l_units.value = newValue } }
-        var _fabbox_l_root_states: FaberRef<[RootStatus]> = FaberRef([])
+        let _fabbox_l_root_states: FaberRef<[RootStatus]> = FaberRef([])
         var l_root_states: [RootStatus] { get { _fabbox_l_root_states.value } set { _fabbox_l_root_states.value = newValue } }
         for l_row in p_rows {
             let l_parts: [String] = { (s: String, d: String) -> [String] in let hs = Array(s.unicodeScalars); let ds = Array(d.unicodeScalars); var out: [String] = []; if ds.isEmpty { out.append(""); for c in hs { out.append(String(c)) }; out.append(""); return out }; var cur = String.UnicodeScalarView(); var i = 0; while i < hs.count { if hs[i...].starts(with: ds) { out.append(String(cur)); cur = String.UnicodeScalarView(); i += ds.count } else { cur.append(hs[i]); i += 1 } }; out.append(String(cur)); return out }(l_row, "\t")
@@ -421,25 +319,11 @@ enum Apple {
     }
 
     static func index_rescan() {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:macos/index/rescan")).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:macos/index/rescan")).readVoid() } catch { _ = () } }()
     }
 
     static func index_save_now() {
-        do {
-            repeat {
-                return try (FaberSermo.open("@faberlang/apple:macos/index/save_now")).readVoid()
-            } while true
-
-        } catch {
-            let l_err = FaberRuntimeError.unwrap(error, as: FaberValor.self)
-        }
+        { do { try (FaberSermo.open("@faberlang/apple:macos/index/save_now")).readVoid() } catch { _ = () } }()
     }
 
     static func menu_separator() -> MenuItem {
@@ -627,7 +511,7 @@ enum Config {
                 break
             }
 
-            l_idx = faberXAddIntStore(l_idx, 1, "assignment to `idx`", "")
+            l_idx = faberXStore(Int128(l_idx) + 1, Int.self, "i64", "assignment to `idx`", "")
         }
 
         return ({ let _fabrecv = p_line; let _fablo = 0; let _fabend = l_cut; let _fabchars = Array(_fabrecv.unicodeScalars); let _fabrange = faberWindowBounds(_fablo, _fabend, inclusive: false, _fabchars.count, "text"); var _fabview = String.UnicodeScalarView(); _fabview.append(contentsOf: _fabchars[_fabrange]); return String(_fabview) })()
@@ -756,7 +640,7 @@ enum Config {
 
     static func parse_number_list(_ p_raw: String, _ p_label: String, _ p_line_no: Int) throws -> FaberRef<[Double]> {
         let l_elems: [String] = try split_array_elements(p_raw, p_line_no)
-        var _fabbox_l_out: FaberRef<[Double]> = FaberRef([])
+        let _fabbox_l_out: FaberRef<[Double]> = FaberRef([])
         var l_out: [Double] { get { _fabbox_l_out.value } set { _fabbox_l_out.value = newValue } }
         for l_elem in l_elems {
             l_out.append(try parse_number_val(l_elem, p_label, p_line_no))
@@ -907,7 +791,7 @@ enum Config {
                     break
                 }
 
-                l_j = faberXAddIntStore(l_j, 1, "assignment to `j`", "")
+                l_j = faberXStore(Int128(l_j) + 1, Int.self, "i64", "assignment to `j`", "")
             }
 
             if (l_eq_pos < 0) {
@@ -948,7 +832,7 @@ enum Config {
             } else if (l_current_table == "watch") {
                 if (l_key == "roots") {
                     let l_raw_roots: [String] = try parse_string_list(l_val, l_line_no)
-                    var _fabbox_l_expanded: FaberRef<[String]> = FaberRef([])
+                    let _fabbox_l_expanded: FaberRef<[String]> = FaberRef([])
                     var l_expanded: [String] { get { _fabbox_l_expanded.value } set { _fabbox_l_expanded.value = newValue } }
                     for l_r in l_raw_roots {
                         l_expanded.append(expand_path(l_r, p_home))
@@ -957,7 +841,7 @@ enum Config {
                     l_cfg._fabbox_roots = _fabbox_l_expanded
                 } else if (l_key == "whole") {
                     let l_raw_whole: [String] = try parse_string_list(l_val, l_line_no)
-                    var _fabbox_l_expanded: FaberRef<[String]> = FaberRef([])
+                    let _fabbox_l_expanded: FaberRef<[String]> = FaberRef([])
                     var l_expanded: [String] { get { _fabbox_l_expanded.value } set { _fabbox_l_expanded.value = newValue } }
                     for l_w in l_raw_whole {
                         l_expanded.append(expand_path(l_w, p_home))
@@ -973,12 +857,14 @@ enum Config {
                     l_short_window = (try parse_number_val(l_val, l_full_key, l_line_no) * 60.0)
                 } else if (l_key == "short_gb") {
                     let l_gb: Double = Double(try parse_number_val(l_val, l_full_key, l_line_no))
-                    l_short_bytes = try ({ (v: Double) throws -> Int in let t = v.rounded(.toNearestOrEven); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { throw FaberRuntimeError.error("float to integer conversion out of range") }; return Int(t) })((l_gb * 1000000000.0))
+                    let l_bytes: Int = try ({ (v: Double) throws -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { throw FaberRuntimeError.error("float to integer conversion out of range") }; return Int(t) })((l_gb * 1000000000.0))
+                    l_short_bytes = l_bytes
                 } else if (l_key == "long_minutes") {
                     l_long_window = (try parse_number_val(l_val, l_full_key, l_line_no) * 60.0)
                 } else if (l_key == "long_gb") {
                     let l_gb: Double = Double(try parse_number_val(l_val, l_full_key, l_line_no))
-                    l_long_bytes = try ({ (v: Double) throws -> Int in let t = v.rounded(.toNearestOrEven); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { throw FaberRuntimeError.error("float to integer conversion out of range") }; return Int(t) })((l_gb * 1000000000.0))
+                    let l_bytes: Int = try ({ (v: Double) throws -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { throw FaberRuntimeError.error("float to integer conversion out of range") }; return Int(t) })((l_gb * 1000000000.0))
+                    l_long_bytes = l_bytes
                 } else {
                     throw FaberRuntimeError.error("unknown key \(l_full_key)")
                 }
@@ -988,7 +874,8 @@ enum Config {
                     l_cfg.idle_age = (try parse_number_val(l_val, l_full_key, l_line_no) * 86400.0)
                 } else if (l_key == "count") {
                     let l_cnt: Double = Double(try parse_number_val(l_val, l_full_key, l_line_no))
-                    l_cfg.idle_count = try ({ (v: Double) throws -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { throw FaberRuntimeError.error("float to integer conversion out of range") }; return Int(t) })(l_cnt)
+                    let l_count: Int = try ({ (v: Double) throws -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { throw FaberRuntimeError.error("float to integer conversion out of range") }; return Int(t) })(l_cnt)
+                    l_cfg.idle_count = l_count
                 } else {
                     throw FaberRuntimeError.error("unknown key \(l_full_key)")
                 }
@@ -1094,7 +981,7 @@ enum Disk {
 
         p_trend.samples.append(p_sample)
         let l_cutoff: Double = Double(((p_sample.time - p_trend.long_window) - 60.0))
-        var _fabbox_l_kept: FaberRef<[DiskSample]> = FaberRef([])
+        let _fabbox_l_kept: FaberRef<[DiskSample]> = FaberRef([])
         var l_kept: [DiskSample] { get { _fabbox_l_kept.value } set { _fabbox_l_kept.value = newValue } }
         for l_s in p_trend.samples {
             if (l_s.time >= l_cutoff) {
@@ -1237,14 +1124,14 @@ enum Disk {
     }
 
     static func new_disk_alerts(_ p_c: Config.DiskwatchConfig) -> DiskAlerts {
-        var _fabbox_l_levels: FaberRef<[Double]> = FaberRef([])
+        let _fabbox_l_levels: FaberRef<[Double]> = FaberRef([])
         var l_levels: [Double] { get { _fabbox_l_levels.value } set { _fabbox_l_levels.value = newValue } }
         for l_p in p_c.warn_percents {
             l_levels.append(l_p)
         }
 
         l_levels.append(p_c.critical_percent)
-        var _fabbox_l_fired: FaberRef<[Bool]> = FaberRef([])
+        let _fabbox_l_fired: FaberRef<[Bool]> = FaberRef([])
         var l_fired: [Bool] { get { _fabbox_l_fired.value } set { _fabbox_l_fired.value = newValue } }
         for l___itera_element_0 in l_levels {
             l_fired.append(false)
@@ -1402,7 +1289,7 @@ enum Growth {
         }
 
         let l_cutoff: Double = Double((p_time - p_hist.keep))
-        var _fabbox_l_next_series: FaberRef<[String: [GrowthPoint]]> = FaberRef([:])
+        let _fabbox_l_next_series: FaberRef<[String: [GrowthPoint]]> = FaberRef([:])
         var l_next_series: [String: [GrowthPoint]] { get { _fabbox_l_next_series.value } set { _fabbox_l_next_series.value = newValue } }
         for l_path in Array((p_sizes).keys) {
             let l_bytes: Int = (p_sizes[l_path] ?? 0)
@@ -1429,7 +1316,7 @@ enum Growth {
             }
 
             if (l_first_inside > 1) {
-                var _fabbox_l_trimmed: FaberRef<[GrowthPoint]> = FaberRef([])
+                let _fabbox_l_trimmed: FaberRef<[GrowthPoint]> = FaberRef([])
                 var l_trimmed: [GrowthPoint] { get { _fabbox_l_trimmed.value } set { _fabbox_l_trimmed.value = newValue } }
                 for l_i in ({ faberFrom, faberTo, faberStep in if faberStep <= 0 { faberFail("range step must be positive", 70) }; return sequence(state: (cursor: Int128(faberFrom), done: false), next: { (state: inout (cursor: Int128, done: Bool)) -> Int128? in if state.done || state.cursor >= Int128(faberTo) { return nil }; let value = Int128(state.cursor); let (next, overflow) = state.cursor.addingReportingOverflow(faberStep); state.cursor = next; state.done = overflow; return value }) }(faberXSubWide(Int128(l_first_inside), 1), Int128(l_pts.count), Int128(1))) {
                     l_trimmed.append(l_pts[faberChecked: l_i])
@@ -1643,11 +1530,11 @@ enum Growth {
 
     static func format_scaled(_ p_sign: String, _ p_scaled: Double, _ p_unit: String) -> String {
         if (p_scaled >= 100.0) {
-            let l_whole: Int = ({ (v: Double) -> Int in let t = v.rounded(.toNearestOrEven); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })(p_scaled)
+            let l_whole: Int = ({ (v: Double) -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })(p_scaled)
             return "\(p_sign)\(l_whole) \(p_unit)"
         }
 
-        let l_tenths: Int = ({ (v: Double) -> Int in let t = v.rounded(.toNearestOrEven); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })((p_scaled * 10.0))
+        let l_tenths: Int = ({ (v: Double) -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })((p_scaled * 10.0))
         let l_whole: Int = faberXStore(faberXDiv(Int128(l_tenths), 10), Int.self, "i64", "expression result", "")
         let l_frac: Int = faberXStore(faberXMod(Int128(l_tenths), 10), Int.self, "i64", "expression result", "")
         return "\(p_sign)\(l_whole).\(l_frac) \(p_unit)"
@@ -1686,7 +1573,7 @@ enum Growth {
             return "under a minute"
         }
 
-        let l_minutes: Int = ({ (v: Double) -> Int in let t = v.rounded(.toNearestOrEven); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })((p_seconds / 60.0))
+        let l_minutes: Int = ({ (v: Double) -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })((p_seconds / 60.0))
         if (l_minutes < 60) {
             return "\(l_minutes) min"
         }
@@ -2110,245 +1997,6 @@ func faberFractus32(_ value: Float) -> String {
     return faberFractusPlain(value.description)
 }
 
-enum FaberValor: Equatable {
-    case nihil
-    case numerus(Int128)
-    case magnus(Magnus)
-    case fractus(Double)
-    case textus(String)
-    case bivalens(Bool)
-    case lista([FaberValor])
-    case tabula([String: FaberValor])
-    case instans(FaberSizedInstans)
-
-    static func == (lhs: FaberValor, rhs: FaberValor) -> Bool {
-        switch (lhs, rhs) {
-        case (.nihil, .nihil): return true
-        case let (.numerus(a), .numerus(b)): return a == b
-        case let (.magnus(a), .magnus(b)): return a == b
-        case let (.magnus(a), .numerus(b)), let (.numerus(b), .magnus(a)):
-            return a == Magnus(signedHigh: Int64(truncatingIfNeeded: b >> 64), low: UInt64(truncatingIfNeeded: b))
-        case let (.fractus(a), .fractus(b)): return a == b
-        case let (.textus(a), .textus(b)): return a == b
-        case let (.bivalens(a), .bivalens(b)): return a == b
-        case let (.lista(a), .lista(b)): return a == b
-        case let (.tabula(a), .tabula(b)): return a == b
-        case let (.instans(a), .instans(b)): return a == b
-        default: return false
-        }
-    }
-}
-func faberValorBox(_ v: Any) -> FaberValor {
-    switch v {
-    case let b as Bool: return .bivalens(b)
-    case let m as Magnus: return .magnus(m)
-    case let n as Int128: return .numerus(n)
-    case let i as Int: return .numerus(Int128(i))
-    case let u as UInt8: return .numerus(Int128(u))
-    case let u as UInt32: return .numerus(Int128(u))
-    case let u as UInt64: return .numerus(Int128(u))
-    case let i as Int64: return .numerus(Int128(i))
-    case let i as Int32: return .numerus(Int128(i))
-    case let i as Int16: return .numerus(Int128(i))
-    case let f as Double: return .fractus(f)
-    case let f as Float: return .fractus(Double(f))
-    case let s as String: return .textus(s)
-    case let d as Date: return .instans(FaberSizedInstans(sec: Int64(floor(d.timeIntervalSince1970)), nsec: 0, digits: 0))
-    case let si as FaberSizedInstans: return .instans(si)
-    case let bytes as [UInt8]: return .lista(bytes.map { .numerus(Int128($0)) })
-    case let l as [FaberValor]: return .lista(l)
-    case let l as [Any]: return .lista(l.map { faberValorBox($0) })
-    case let m as [String: FaberValor]: return .tabula(m)
-    case let m as [String: Any]: return .tabula(m.mapValues { faberValorBox($0) })
-    default: return .textus(String(describing: v))
-    }
-}
-func faberValorShow(_ v: FaberValor) -> String {
-    switch v {
-    case .nihil: return "none"
-    case .numerus(let n): return String(n)
-    case .magnus(let m): return m.description
-    case .fractus(let f): return faberFractus64(f)
-    case .textus(let s): return s
-    case .bivalens(let b): return b ? "true" : "false"
-    case .lista(let l): return "[" + l.map { faberValorShow($0) }.joined(separator: ", ") + "]"
-    case .tabula(let m): return "{" + m.map { "\($0): \(faberValorShow($1))" }.sorted { $0 < $1 }.joined(separator: ", ") + "}"
-    case .instans(let i): return i.description
-    }
-}
-extension FaberValor: CustomStringConvertible {
-    var description: String { faberValorShow(self) }
-}
-func faberValorN(_ v: FaberValor) -> Int128? {
-    if case .numerus(let n) = v { return n }
-    if case .magnus(let m) = v, let n = m.toInt64() { return Int128(n) }
-    return nil
-}
-func faberValorF(_ v: FaberValor) -> Double? {
-    switch v {
-    case .fractus(let f): return f
-    case .numerus(let n): return Double(n)
-    case .magnus(let m): return m.toDouble()
-    default: return nil
-    }
-}
-func faberValorS(_ v: FaberValor) -> String? {
-    if case .textus(let s) = v { return s }
-    return nil
-}
-func faberValorB(_ v: FaberValor) -> Bool? {
-    if case .bivalens(let b) = v { return b }
-    return nil
-}
-func faberValorL(_ v: FaberValor) -> [FaberValor]? {
-    if case .lista(let l) = v { return l }
-    return nil
-}
-func faberValorM(_ v: FaberValor) -> [String: FaberValor]? {
-    if case .tabula(let m) = v { return m }
-    return nil
-}
-func faberValorD(_ v: FaberValor) -> Date? {
-    switch v {
-    case .instans(let i): return Date(timeIntervalSince1970: Double(i.sec))
-    // A text payload converts: the ISO-8601 parse, like `textus ↦ instans`.
-    case .textus(let s): return faberInstansParse(s)
-    default: return nil
-    }
-}
-func faberValorSizedD(_ v: FaberValor, _ digits: Int) -> FaberSizedInstans? {
-    switch v {
-    case .instans(let i): return i.truncated(toDigits: digits)
-    case .textus(let s): return faberSizedInstansParse(s, digits)
-    default: return nil
-    }
-}
-func faberValorSizedD3(_ v: FaberValor) -> FaberSizedInstans? { faberValorSizedD(v, 3) }
-func faberValorSizedD6(_ v: FaberValor) -> FaberSizedInstans? { faberValorSizedD(v, 6) }
-func faberValorSizedD9(_ v: FaberValor) -> FaberSizedInstans? { faberValorSizedD(v, 9) }
-func faberValorIsNihil(_ v: FaberValor) -> Bool { if case .nihil = v { return true }; return false }
-func faberValorIsN(_ v: FaberValor) -> Bool { if case .numerus = v { return true }; if case .magnus = v { return true }; return false }
-func faberValorIsF(_ v: FaberValor) -> Bool { if case .fractus = v { return true }; return false }
-func faberValorIsS(_ v: FaberValor) -> Bool { if case .textus = v { return true }; return false }
-func faberValorIsB(_ v: FaberValor) -> Bool { if case .bivalens = v { return true }; return false }
-func faberValorIsL(_ v: FaberValor) -> Bool { if case .lista = v { return true }; return false }
-func faberValorIsM(_ v: FaberValor) -> Bool { if case .tabula = v { return true }; return false }
-func faberValorIsD(_ v: FaberValor) -> Bool { if case .instans = v { return true }; return false }
-let faberInstansFormat: ISO8601DateFormatter = {
-    let f = ISO8601DateFormatter()
-    f.formatOptions = [.withInternetDateTime]
-    return f
-}()
-let faberInstansFormatFull: ISO8601DateFormatter = {
-    let f = ISO8601DateFormatter()
-    f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return f
-}()
-func faberInstansParse(_ s: String) -> Date? {
-    guard let d = faberInstansFormatFull.date(from: s) ?? faberInstansFormat.date(from: s) else {
-        return nil
-    }
-    return Date(timeIntervalSince1970: floor(d.timeIntervalSince1970))
-}
-func faberInstansText(_ d: Date) -> String {
-    faberInstansFormat.string(from: d)
-}
-struct FaberSizedInstans: Equatable, Hashable, Comparable, CustomStringConvertible {
-    let sec: Int64
-    let nsec: Int32
-    let digits: Int
-    init(sec: Int64, nsec: Int32, digits: Int) {
-        self.sec = sec
-        self.nsec = nsec
-        self.digits = digits
-    }
-    static func == (lhs: FaberSizedInstans, rhs: FaberSizedInstans) -> Bool {
-        lhs.sec == rhs.sec && lhs.nsec == rhs.nsec
-    }
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(sec)
-        hasher.combine(nsec)
-    }
-    static func < (lhs: FaberSizedInstans, rhs: FaberSizedInstans) -> Bool {
-        lhs.sec < rhs.sec || (lhs.sec == rhs.sec && lhs.nsec < rhs.nsec)
-    }
-    var description: String {
-        digits > 0 ? faberSizedInstansText(self, digits) : faberInstansText(Date(timeIntervalSince1970: Double(sec)))
-    }
-    static func fromIntegerUnits<T: BinaryInteger>(_ units: T, _ unitsPerSecond: Int64, digits: Int) -> FaberSizedInstans {
-        let wide = Int128(units)
-        let ups = Int128(unitsPerSecond)
-        if ups <= 1 { return FaberSizedInstans(sec: Int64(wide), nsec: 0, digits: digits) }
-        let q = wide / ups
-        let r = wide % ups
-        let scale = Int128(1_000_000_000) / ups
-        if r < 0 {
-            return FaberSizedInstans(sec: Int64(q - 1), nsec: Int32((r + ups) * scale), digits: digits)
-        }
-        return FaberSizedInstans(sec: Int64(q), nsec: Int32(r * scale), digits: digits)
-    }
-    static func fromEpochUnits(_ value: Double, _ unitsPerSec: Int64, digits: Int) -> FaberSizedInstans {
-        fromIntegerUnits(Int128(value), unitsPerSec, digits: digits)
-    }
-    var wholeSeconds: Int64 { sec }
-    func truncated(toDigits digits: Int) -> FaberSizedInstans {
-        let quantum: Int32 = digits == 3 ? 1_000_000 : (digits == 6 ? 1_000 : 1)
-        return FaberSizedInstans(sec: sec, nsec: (nsec / quantum) * quantum, digits: digits)
-    }
-}
-func faberInstansCompareValue(_ value: Date, _ digits: Int) -> FaberSizedInstans {
-    FaberSizedInstans(sec: Int64(floor(value.timeIntervalSince1970)), nsec: 0, digits: 0)
-}
-func faberInstansCompareValue(_ value: FaberSizedInstans, _ digits: Int) -> FaberSizedInstans {
-    if digits == 0 { return FaberSizedInstans(sec: value.sec, nsec: 0, digits: 0) }
-    return value.truncated(toDigits: digits)
-}
-func faberSizedInstansParse(_ s: String, _ digits: Int) -> FaberSizedInstans? {
-    var baseStr = s
-    var subsecNanos: Int32 = 0
-    if let tIdx = s.firstIndex(where: { $0 == "T" || $0 == "t" }),
-       let dotIdx = s[tIdx...].firstIndex(of: ".") {
-        var idx = s.index(after: dotIdx)
-        var fracDigits: [Character] = []
-        while idx < s.endIndex && s[idx].isASCII && s[idx].isNumber {
-            if fracDigits.count < 9 { fracDigits.append(s[idx]) }
-            idx = s.index(after: idx)
-        }
-        if fracDigits.isEmpty { return nil }
-        while fracDigits.count < 9 { fracDigits.append("0") }
-        guard let parsedSub = Int32(String(fracDigits)) else { return nil }
-        subsecNanos = parsedSub
-        baseStr = String(s[..<dotIdx]) + String(s[idx...])
-    }
-    guard let d = faberInstansFormat.date(from: baseStr) else { return nil }
-    let sec = Int64(d.timeIntervalSince1970.rounded())
-    let quantum: Int32 = digits == 3 ? 1_000_000 : (digits == 6 ? 1_000 : 1)
-    let truncSub = (subsecNanos / quantum) * quantum
-    return FaberSizedInstans(sec: sec, nsec: truncSub, digits: digits)
-}
-func faberSizedInstansText(_ v: FaberSizedInstans, _ digits: Int) -> String {
-    var iso = faberInstansFormat.string(from: Date(timeIntervalSince1970: Double(v.sec)))
-    let quantum: Int32 = digits == 3 ? 1_000_000 : (digits == 6 ? 1_000 : 1)
-    var fracStr = String(v.nsec / quantum)
-    if fracStr.count < digits {
-        fracStr = String(repeating: "0", count: digits - fracStr.count) + fracStr
-    }
-    if iso.hasSuffix("Z") { iso.removeLast() }
-    return iso + "." + fracStr + "Z"
-}
-func faberSizedInstansFormat(_ value: FaberSizedInstans, _ preset: String) -> String {
-    let iso = value.digits > 0
-        ? faberSizedInstansText(value, value.digits)
-        : faberInstansText(Date(timeIntervalSince1970: Double(value.sec)))
-    switch preset {
-    case "date": return String(iso.prefix(while: { $0 != "T" }))
-    case "time":
-        guard let marker = iso.firstIndex(of: "T") else { return "" }
-        return String(iso[iso.index(after: marker)...].prefix(8))
-    default: return iso
-    }
-}
-
 #if canImport(Darwin)
 import func Darwin.fputs
 import var Darwin.stderr
@@ -2686,12 +2334,12 @@ func severity_symbol(sev p_sev: Int) -> String {
 }
 
 func format_percent(pct p_pct: Double) -> String {
-    let l_whole: Int = ({ (v: Double) -> Int in let t = v.rounded(.toNearestOrEven); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })(p_pct)
+    let l_whole: Int = ({ (v: Double) -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })(p_pct)
     return "\(l_whole)%"
 }
 
 func format_percent_1dp(pct p_pct: Double) -> String {
-    let l_tenths: Int = ({ (v: Double) -> Int in let t = v.rounded(.toNearestOrEven); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })((p_pct * 10.0))
+    let l_tenths: Int = ({ (v: Double) -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })((p_pct * 10.0))
     let l_whole: Int = faberXStore(faberXDiv(Int128(l_tenths), 10), Int.self, "i64", "expression result", "")
     let l_frac: Int = faberXStore(faberXMod(Int128(l_tenths), 10), Int.self, "i64", "expression result", "")
     return "\(l_whole).\(l_frac)%"
@@ -2699,7 +2347,7 @@ func format_percent_1dp(pct p_pct: Double) -> String {
 
 func format_gb_per_min(bytes_per_sec p_bytes_per_sec: Double) -> String {
     let l_gb_min: Double = Double(((p_bytes_per_sec * 60.0) / 1000000000.0))
-    let l_tenths: Int = ({ (v: Double) -> Int in let t = v.rounded(.toNearestOrEven); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })((l_gb_min * 10.0))
+    let l_tenths: Int = ({ (v: Double) -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 0 }; return Int(t) })((l_gb_min * 10.0))
     let l_whole: Int = faberXStore(faberXDiv(Int128(l_tenths), 10), Int.self, "i64", "expression result", "")
     let l_frac: Int = faberXStore(faberXMod(Int128(l_tenths), 10), Int.self, "i64", "expression result", "")
     return "\(l_whole).\(l_frac) GB/min"
@@ -2900,7 +2548,7 @@ func append_growth_section(items p_items: inout [Apple.MenuItem], st p_st: AppSt
 }
 
 func append_idle_section(items p_items: inout [Apple.MenuItem], st p_st: AppState, now p_now: Double) {
-    let l_days: Int = ({ (v: Double) -> Int in let t = v.rounded(.toNearestOrEven); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 14 }; return Int(t) })((p_st.config.idle_age / 86400.0))
+    let l_days: Int = ({ (v: Double) -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 14 }; return Int(t) })((p_st.config.idle_age / 86400.0))
     p_items.append(Apple.menu_header("Idle build folders (\(l_days)+ days)"))
     let l_snap: Apple.IndexSnapshot? = p_st.last_snapshot
     if (l_snap == nil) {
@@ -3183,7 +2831,7 @@ func __answer_10() -> String {
         l_lines.append("  \(Growth.format_bytes(l_u.bytes))  [\(l_u.kind)]  \(Growth.format_path(l_u.path, l_home))")
     }
 
-    let l_days: Int = ({ (v: Double) -> Int in let t = v.rounded(.toNearestOrEven); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 14 }; return Int(t) })((l_loaded.config.idle_age / 86400.0))
+    let l_days: Int = ({ (v: Double) -> Int in let t = v.rounded(.towardZero); guard t.isFinite, t >= -9223372036854775808.0, t < 9223372036854775808.0 else { return 14 }; return Int(t) })((l_loaded.config.idle_age / 86400.0))
     l_lines.append("")
     l_lines.append("Idle build folders (\(l_days)+ days):")
     let l_idle: [Apple.UnitRow] = Growth.pick_idle_builds(l_snap.units, l_now, l_loaded.config.idle_age, l_loaded.config.idle_count)
@@ -3300,7 +2948,7 @@ protocol FaberHost {
 }
 
 func installFaberHost(_ host: any FaberHost) {
-    FaberSermo.hostDispatch = { route, _opener in
+    FaberSermo.installHost { route, _opener in
         switch route {
         case "@faberlang/apple:app/quit":
             try host.apple_app_quit()

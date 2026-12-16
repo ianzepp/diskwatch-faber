@@ -30,11 +30,9 @@ fn sample_used(DiskSample s) → int {
 
 @ public
 fn sample_percent_used(DiskSample s) → f64 {
-    if s.total ≼ 0 {
-        return 0.0
-    }
+    if s.total ≼ 0 then return 0.0
     let int used ← s.total - s.available
-    return ((used ↦ f64) / (s.total ↦ f64)) * 100.0
+    return (used ↦ f64) / (s.total ↦ f64) * 100.0
 }
 
 @ public
@@ -47,12 +45,7 @@ class DiskTrend {
 
 @ public
 fn new_disk_trend() → DiskTrend {
-    return DiskTrend {
-        short_window ← 300.0,
-        long_window ← 1800.0,
-        minimum_span ← 180.0,
-        samples ← []
-    }
+    return DiskTrend { short_window ← 300.0, long_window ← 1800.0, minimum_span ← 180.0, samples ← [] }
 }
 
 @ public
@@ -60,17 +53,13 @@ fn trend_add(mut DiskTrend trend, DiskSample sample) → void {
     let int n ← trend.samples.length()
     if n ≻ 0 {
         let DiskSample last ← trend.samples[n - 1]
-        if sample.time ≼ last.time {
-            return
-        }
+        if sample.time ≼ last.time then return
     }
     trend.samples.append(sample)
     let f64 cutoff ← sample.time - trend.long_window - 60.0
     mut list<DiskSample> kept ← []
     for from trend.samples let s {
-        if s.time ≽ cutoff {
-            kept.append(s)
-        }
+        if s.time ≽ cutoff then kept.append(s)
     }
     trend.samples ← kept
 }
@@ -80,27 +69,19 @@ fn trend_add(mut DiskTrend trend, DiskSample sample) → void {
 @ public
 fn trend_fill_rate(DiskTrend trend, f64 window) → f64 ∪ none {
     let int n ← trend.samples.length()
-    if n ≺ 3 {
-        return null
-    }
+    if n ≺ 3 then return null
     let DiskSample last ← trend.samples[n - 1]
     let f64 start ← last.time - window
     mut list<DiskSample> points ← []
     for from trend.samples let s {
-        if s.time ≽ start {
-            points.append(s)
-        }
+        if s.time ≽ start then points.append(s)
     }
     let int count ← points.length()
-    if count ≺ 3 {
-        return null
-    }
+    if count ≺ 3 then return null
     let DiskSample first ← points[0]
-    if last.time - first.time ≺ trend.minimum_span {
-        return null
-    }
+    if last.time - first.time ≺ trend.minimum_span then return null
 
-    let f64 count_f ← count ↦ f64
+    let f64 count_f ↤ count
     mut f64 sum_time ← 0.0
     mut f64 sum_free ← 0.0
     for from points let pt {
@@ -117,9 +98,7 @@ fn trend_fill_rate(DiskTrend trend, f64 window) → f64 ∪ none {
         numerator ← numerator + dt * ((pt.available ↦ f64) - mean_free)
         denominator ← denominator + dt * dt
     }
-    if denominator ≼ 0.0 {
-        return null
-    }
+    if denominator ≼ 0.0 then return null
     return -numerator / denominator
 }
 
@@ -127,24 +106,16 @@ fn trend_fill_rate(DiskTrend trend, f64 window) → f64 ∪ none {
 @ public
 fn trend_time_to_full(DiskTrend trend) → f64 ∪ none {
     let int n ← trend.samples.length()
-    if n ≡ 0 {
-        return null
-    }
+    if n ≡ 0 then return null
     let DiskSample last ← trend.samples[n - 1]
     let f64 ∪ none short_opt ← trend_fill_rate(trend, trend.short_window)
-    if short_opt ≡ null {
-        return null
-    }
-    let f64 short ← short_opt coalesce 0.0
-    if short ≼ 0.0 {
-        return null
-    }
+    if short_opt ≡ null then return null
+    let f64 short ← short_opt ⁇ 0.0
+    if short ≼ 0.0 then return null
     let f64 ∪ none long_opt ← trend_fill_rate(trend, trend.long_window)
-    let f64 long ← long_opt coalesce short
+    let f64 long ← long_opt ⁇ short
     let f64 rate ← when short ≺ long then short else long
-    if rate ≼ 0.0 {
-        return null
-    }
+    if rate ≼ 0.0 then return null
     return (last.available ↦ f64) / rate
 }
 
@@ -176,18 +147,10 @@ fn new_disk_alerts(cfg.DiskwatchConfig c) → DiskAlerts {
     }
     levels.append(c.critical_percent)
     mut list<bool> fired ← []
-    for from levels let ? {
+    for from levels {
         fired.append(false)
     }
-    return DiskAlerts {
-        levels ← levels,
-        margin ← c.rearm_margin,
-        critical ← c.critical_percent,
-        full_warn ← c.full_warn,
-        full_critical ← c.full_critical,
-        fired ← fired,
-        full_severity ← SEVERITY_NORMAL
-    }
+    return DiskAlerts { levels ← levels, margin ← c.rearm_margin, critical ← c.critical_percent, full_warn ← c.full_warn, full_critical ← c.full_critical, fired ← fired, full_severity ← SEVERITY_NORMAL }
 }
 
 fn holds_limit(f64 time, f64 limit, int previous, int level) → bool {
@@ -195,16 +158,10 @@ fn holds_limit(f64 time, f64 limit, int previous, int level) → bool {
 }
 
 fn compute_full_severity(f64 ∪ none time_opt, int previous, f64 warn_limit, f64 critical) → int {
-    if time_opt ≡ null {
-        return SEVERITY_NORMAL
-    }
-    let f64 t ← time_opt coalesce 0.0
-    if holds_limit(t, critical, previous, SEVERITY_CRITICAL) {
-        return SEVERITY_CRITICAL
-    }
-    if holds_limit(t, warn_limit, previous, SEVERITY_WARNING) {
-        return SEVERITY_WARNING
-    }
+    if time_opt ≡ null then return SEVERITY_NORMAL
+    let f64 t ← time_opt ⁇ 0.0
+    if holds_limit(t, critical, previous, SEVERITY_CRITICAL) then return SEVERITY_CRITICAL
+    if holds_limit(t, warn_limit, previous, SEVERITY_WARNING) then return SEVERITY_WARNING
     return SEVERITY_NORMAL
 }
 
@@ -217,31 +174,25 @@ fn alerts_update(mut DiskAlerts alerts, f64 percent, f64 ∪ none time_to_full) 
     for from alerts.levels at [i] let level {
         let bool was_fired ← alerts.fired[i]
         if percent ≽ level {
-            if ¬was_fired {
+            if ¬ was_fired {
                 alerts.fired[i] ← true
                 if level ≡ alerts.critical {
                     critical_started ← true
-                } else {
+                }
+                else {
                     warn_crossed ← level
                 }
             }
-        } elif percent ≺ level - alerts.margin {
+        }
+        elif percent ≺ level - alerts.margin {
             alerts.fired[i] ← false
         }
-        if level ≡ alerts.critical {
-            usage_critical ← alerts.fired[i]
-        }
+        if level ≡ alerts.critical then usage_critical ← alerts.fired[i]
     }
 
     let int previous ← alerts.full_severity
     let int next_sev ← compute_full_severity(time_to_full, previous, alerts.full_warn, alerts.full_critical)
     alerts.full_severity ← next_sev
 
-    return DiskEvents {
-        warn_crossed ← warn_crossed,
-        usage_critical ← usage_critical,
-        usage_critical_started ← critical_started,
-        full_severity ← next_sev,
-        full_rose ← next_sev ≻ previous
-    }
+    return DiskEvents { warn_crossed ← warn_crossed, usage_critical ← usage_critical, usage_critical_started ← critical_started, full_severity ← next_sev, full_rose ← next_sev ≻ previous }
 }
