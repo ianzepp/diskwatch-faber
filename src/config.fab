@@ -1,0 +1,444 @@
++++ toml
+locale = "en"
+
++++ faber
+# Diskwatch configuration, defaults, strict MiniToml parser, and validator.
+
+@ public
+const int GIGABYTE = 1000000000
+
+@ public
+class GrowthRule {
+    mut f64 window
+    mut int bytes
+}
+
+@ public
+class DiskwatchConfig {
+    mut string volume
+    mut f64 sample_interval
+    mut list<f64> warn_percents
+    mut f64 critical_percent
+    mut f64 rearm_margin
+    mut f64 full_warn
+    mut f64 full_critical
+    mut list<string> roots
+    mut list<string> whole
+    mut list<GrowthRule> growth_rules
+    mut f64 idle_age
+    mut int idle_count
+}
+
+@ public
+class ConfigLoadResult {
+    let DiskwatchConfig config
+    let string ∪ none problem
+}
+
+@ public
+fn defaults(string home) → DiskwatchConfig {
+    return DiskwatchConfig {
+        volume ← "/",
+        sample_interval ← 30.0,
+        warn_percents ← [80.0, 85.0, 90.0],
+        critical_percent ← 95.0,
+        rearm_margin ← 2.0,
+        full_warn ← 3600.0,
+        full_critical ← 900.0,
+        roots ← [
+            home + "/work",
+            home + "/repos",
+            home + "/.cargo",
+            home + "/.Trash"
+        ],
+        whole ← [
+            home + "/.Trash",
+            home + "/.cargo/registry",
+            home + "/.cargo/git"
+        ],
+        growth_rules ← [
+            GrowthRule { window ← 300.0, bytes ← 5 * GIGABYTE },
+            GrowthRule { window ← 3600.0, bytes ← 20 * GIGABYTE }
+        ],
+        idle_age ← 7.0 * 86400.0,
+        idle_count ← 5
+    }
+}
+
+@ public
+fn path_contains(string root, string path) → bool {
+    if path ≡ root {
+        return true
+    }
+    let string prefix ← when root.ends_with("/") then root else root + "/"
+    return path.starts_with(prefix)
+}
+
+@ public
+fn expand_path(string raw, string home) → string {
+    mut string result ← raw
+    if result ≡ "~" {
+        result ← home
+    } elif result.starts_with("~/") {
+        result ← home + result[1 ‥ result.length()]
+    }
+    for ∞ while result.length() ≻ 1 and result.ends_with("/") {
+        result ← result[0 ‥ result.length() - 1]
+    }
+    return result
+}
+
+fn is_ident_char(char ch) → bool {
+    return (ch ≽ 'a' and ch ≼ 'z') or (ch ≽ 'A' and ch ≼ 'Z') or (ch ≽ '0' and ch ≼ '9') or ch ≡ '_'
+}
+
+fn is_valid_ident(string s) → bool {
+    if s.length() ≡ 0 {
+        return false
+    }
+    for from s let ch {
+        if ¬is_ident_char(ch) {
+            return false
+        }
+    }
+    return true
+}
+
+fn strip_comment(string line) → string {
+    mut bool in_string ← false
+    mut bool escaped ← false
+    mut int cut ← line.length()
+
+    mut int idx ← 0
+    for from line let ch {
+        if escaped {
+            escaped ← false
+        } elif in_string and ch ≡ '\\' {
+            escaped ← true
+        } elif ch ≡ '"' {
+            in_string ← ¬in_string
+        } elif ch ≡ '#' and ¬in_string {
+            cut ← idx
+            break
+        }
+        idx ← idx + 1
+    }
+    return line[0 ‥ cut]
+}
+
+fn unquote_string(string raw, int line_no) → string ⇥ string {
+    let string trimmed ← raw.trim()
+    if trimmed.length() ≺ 2 or ¬trimmed.starts_with(«"») or ¬trimmed.ends_with(«"») {
+        throw "line §: expected quoted string"(line_no)
+    }
+    let string inner ← trimmed[1 ‥ trimmed.length() - 1]
+    mut string out ← ""
+    mut bool escaped ← false
+
+    for from inner let ch {
+        if escaped {
+            escaped ← false
+            if ch ≡ '"' {
+                out ← out + «"»
+            } elif ch ≡ '\\' {
+                out ← out + "\\"
+            } elif ch ≡ 'n' {
+                out ← out + "\n"
+            } elif ch ≡ 't' {
+                out ← out + "\t"
+            } else {
+                throw "line §: unsupported escape \\§"(line_no, ch)
+            }
+        } elif ch ≡ '\\' {
+            escaped ← true
+        } elif ch ≡ '"' {
+            throw "line §: unexpected quote inside string"(line_no)
+        } else {
+            out ← out + "§"(ch)
+        }
+    }
+    if escaped {
+        throw "line §: unclosed string escape"(line_no)
+    }
+    return out
+}
+
+fn split_array_elements(string raw, int line_no) → list<string> ⇥ string {
+    let string trimmed ← raw.trim()
+    if trimmed.length() ≺ 2 or ¬trimmed.starts_with("[") or ¬trimmed.ends_with("]") {
+        throw "line §: expected array"(line_no)
+    }
+    let string inner ← trimmed[1 ‥ trimmed.length() - 1].trim()
+    if inner.length() ≡ 0 {
+        return []
+    }
+    mut list<string> items ← []
+    mut string current ← ""
+    mut bool in_string ← false
+    mut bool escaped ← false
+
+    for from inner let ch {
+        if escaped {
+            escaped ← false
+            current ← current + "§"(ch)
+        } elif in_string and ch ≡ '\\' {
+            escaped ← true
+            current ← current + "\\"
+        } elif ch ≡ '"' {
+            in_string ← ¬in_string
+            current ← current + «"»
+        } elif ch ≡ '[' and ¬in_string {
+            throw "line §: nested arrays are not supported"(line_no)
+        } elif ch ≡ ',' and ¬in_string {
+            let string piece ← current.trim()
+            if piece.length() ≻ 0 {
+                items.append(piece)
+            }
+            current ← ""
+        } else {
+            current ← current + "§"(ch)
+        }
+    }
+    if in_string {
+        throw "line §: unclosed string in array"(line_no)
+    }
+    let string tail ← current.trim()
+    if tail.length() ≻ 0 {
+        items.append(tail)
+    }
+    return items
+}
+
+fn parse_number_val(string raw, string label, int line_no) → f64 ⇥ string {
+    let string cleaned ← raw.trim().replace("_", "")
+    if cleaned.length() ≡ 0 {
+        throw "line §: § must be a number"(line_no, label)
+    }
+    let f64 parsed ← cleaned ↦ f64 ⊥ -999999999.0
+    if parsed ≡ -999999999.0 and cleaned ≢ "-999999999.0" {
+        throw "line §: § must be a number (got §)"(line_no, label, raw.trim())
+    }
+    if ¬parsed.finite() {
+        throw "line §: § must be a finite number"(line_no, label)
+    }
+    return parsed
+}
+
+fn parse_string_list(string raw, int line_no) → list<string> ⇥ string {
+    let list<string> elems ← split_array_elements(raw, line_no)
+    mut list<string> out ← []
+    for from elems let elem {
+        out.append(unquote_string(elem, line_no))
+    }
+    return out
+}
+
+fn parse_number_list(string raw, string label, int line_no) → list<f64> ⇥ string {
+    let list<string> elems ← split_array_elements(raw, line_no)
+    mut list<f64> out ← []
+    for from elems let elem {
+        out.append(parse_number_val(elem, label, line_no))
+    }
+    return out
+}
+
+@ public
+fn validate(DiskwatchConfig cfg) → void ⇥ string {
+    if ¬cfg.volume.starts_with("/") {
+        throw "disk.volume must be an absolute path"
+    }
+    if cfg.sample_interval ≺ 5.0 or cfg.sample_interval ≻ 600.0 {
+        throw "disk.sample_seconds must be between 5 and 600"
+    }
+    if cfg.critical_percent ≼ 0.0 or cfg.critical_percent ≻ 100.0 {
+        throw "disk.critical_percent must be above 0 and at most 100"
+    }
+    mut f64 prev_warn ← -1.0
+    for from cfg.warn_percents let p {
+        if p ≼ 0.0 or p ≽ cfg.critical_percent {
+            throw "disk.warn_percents must each be above 0 and below disk.critical_percent"
+        }
+        if prev_warn ≽ 0.0 and p ≼ prev_warn {
+            throw "disk.warn_percents must be in ascending order"
+        }
+        prev_warn ← p
+    }
+    if cfg.rearm_margin ≺ 0.0 or cfg.rearm_margin ≽ 20.0 {
+        throw "disk.rearm_margin must be at least 0 and below 20"
+    }
+    if cfg.full_critical ≼ 0.0 or cfg.full_warn ≼ cfg.full_critical {
+        throw "disk.full_warn_minutes must be above disk.full_critical_minutes, which must be above 0"
+    }
+    if cfg.roots.length() ≡ 0 {
+        throw "watch.roots must name at least one folder"
+    }
+    mut map<string, bool> seen_roots ← {}
+    for from cfg.roots let root {
+        if ¬root.starts_with("/") or root ≡ "/" {
+            throw "watch.roots entries must be absolute folders other than /: §"(root)
+        }
+        if seen_roots.get(root) ≢ null {
+            throw "watch.roots lists a folder twice"
+        }
+        seen_roots[root] ← true
+        for from cfg.roots let other {
+            if other ≢ root and path_contains(other, root) {
+                throw "watch.roots must not nest: § is inside §"(root, other)
+            }
+        }
+    }
+    for from cfg.whole let w {
+        mut bool inside ← false
+        for from cfg.roots let root {
+            if path_contains(root, w) {
+                inside ← true
+            }
+        }
+        if ¬inside {
+            throw "watch.whole entries must be inside a watch root: §"(w)
+        }
+    }
+    for from cfg.growth_rules let rule {
+        if rule.window ≼ 0.0 or rule.bytes ≼ 0 {
+            throw "growth minutes and GB must be above 0"
+        }
+    }
+    if cfg.idle_age ≼ 0.0 {
+        throw "idle.days must be above 0"
+    }
+    if cfg.idle_count ≺ 1 or cfg.idle_count ≻ 20 {
+        throw "idle.count must be between 1 and 20"
+    }
+}
+
+@ public
+fn parse_config(string text, string home) → DiskwatchConfig ⇥ string {
+    mut DiskwatchConfig cfg ← defaults(home)
+    mut string current_table ← ""
+    mut map<string, bool> seen_tables ← {}
+    mut map<string, bool> seen_keys ← {}
+    mut f64 short_window ← 300.0
+    mut int short_bytes ← 5 * GIGABYTE
+    mut f64 long_window ← 3600.0
+    mut int long_bytes ← 20 * GIGABYTE
+
+    let list<string> lines ← text.replace("\r\n", "\n").split("\n")
+    for from lines at [idx] let raw {
+        let int line_no ← idx + 1
+        let string line ← strip_comment(raw).trim()
+        if line.length() ≡ 0 {
+            continue
+        }
+        if line.starts_with("[") {
+            if ¬line.ends_with("]") {
+                throw "line §: bad table header"(line_no)
+            }
+            let string tname ← line[1 ‥ line.length() - 1].trim()
+            if ¬is_valid_ident(tname) {
+                throw "line §: bad table name"(line_no)
+            }
+            if tname ≢ "disk" and tname ≢ "watch" and tname ≢ "growth" and tname ≢ "idle" {
+                throw "unknown table [§]"(tname)
+            }
+            if seen_tables.get(tname) ≢ null {
+                throw "line §: table [§] repeated"(line_no, tname)
+            }
+            seen_tables[tname] ← true
+            current_table ← tname
+            continue
+        }
+        if current_table.length() ≡ 0 {
+            throw "line §: key outside a table"(line_no)
+        }
+        mut int eq_pos ← -1
+        mut int j ← 0
+        for from line let ch {
+            if ch ≡ '=' {
+                eq_pos ← j
+                break
+            }
+            j ← j + 1
+        }
+        if eq_pos ≺ 0 {
+            throw "line §: expected key = value"(line_no)
+        }
+        let string key ← line[0 ‥ eq_pos].trim()
+        let string val ← line[eq_pos + 1 ‥ line.length()].trim()
+        if ¬is_valid_ident(key) {
+            throw "line §: bad key"(line_no)
+        }
+        let string full_key ← "§.§"(current_table, key)
+        if seen_keys.get(full_key) ≢ null {
+            throw "line §: § repeated"(line_no, key)
+        }
+        seen_keys[full_key] ← true
+
+        if current_table ≡ "disk" {
+            if key ≡ "volume" {
+                cfg.volume ← expand_path(unquote_string(val, line_no), home)
+            } elif key ≡ "sample_seconds" {
+                cfg.sample_interval ← parse_number_val(val, full_key, line_no)
+            } elif key ≡ "warn_percents" {
+                cfg.warn_percents ← parse_number_list(val, full_key, line_no)
+            } elif key ≡ "critical_percent" {
+                cfg.critical_percent ← parse_number_val(val, full_key, line_no)
+            } elif key ≡ "rearm_margin" {
+                cfg.rearm_margin ← parse_number_val(val, full_key, line_no)
+            } elif key ≡ "full_warn_minutes" {
+                cfg.full_warn ← parse_number_val(val, full_key, line_no) * 60.0
+            } elif key ≡ "full_critical_minutes" {
+                cfg.full_critical ← parse_number_val(val, full_key, line_no) * 60.0
+            } else {
+                throw "unknown key §"(full_key)
+            }
+        } elif current_table ≡ "watch" {
+            if key ≡ "roots" {
+                let list<string> raw_roots ← parse_string_list(val, line_no)
+                mut list<string> expanded ← []
+                for from raw_roots let r {
+                    expanded.append(expand_path(r, home))
+                }
+                cfg.roots ← expanded
+            } elif key ≡ "whole" {
+                let list<string> raw_whole ← parse_string_list(val, line_no)
+                mut list<string> expanded ← []
+                for from raw_whole let w {
+                    expanded.append(expand_path(w, home))
+                }
+                cfg.whole ← expanded
+            } else {
+                throw "unknown key §"(full_key)
+            }
+        } elif current_table ≡ "growth" {
+            if key ≡ "short_minutes" {
+                short_window ← parse_number_val(val, full_key, line_no) * 60.0
+            } elif key ≡ "short_gb" {
+                let f64 gb ← parse_number_val(val, full_key, line_no)
+                short_bytes ← (gb * 1000000000.0) ↦ int via half_even
+            } elif key ≡ "long_minutes" {
+                long_window ← parse_number_val(val, full_key, line_no) * 60.0
+            } elif key ≡ "long_gb" {
+                let f64 gb ← parse_number_val(val, full_key, line_no)
+                long_bytes ← (gb * 1000000000.0) ↦ int via half_even
+            } else {
+                throw "unknown key §"(full_key)
+            }
+        } elif current_table ≡ "idle" {
+            if key ≡ "days" {
+                cfg.idle_age ← parse_number_val(val, full_key, line_no) * 86400.0
+            } elif key ≡ "count" {
+                let f64 cnt ← parse_number_val(val, full_key, line_no)
+                cfg.idle_count ← cnt ↦ int via trunc
+            } else {
+                throw "unknown key §"(full_key)
+            }
+        }
+    }
+
+    cfg.growth_rules ← [
+        GrowthRule { window ← short_window, bytes ← short_bytes },
+        GrowthRule { window ← long_window, bytes ← long_bytes }
+    ]
+    validate(cfg)
+    return cfg
+}

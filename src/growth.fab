@@ -1,0 +1,320 @@
++++ toml
+locale = "en"
+
++++ faber
+# Growth history, growth alerter, idle build selection, and human-readable
+# Finder-style formatting — pure Faber port of Growth.swift.
+
+import from "./config" let cfg
+import from "./apple" let apple
+
+@ public
+class GrowthPoint {
+    let f64 time
+    let int bytes
+}
+
+@ public
+class TopGrower {
+    let string path
+    let int bytes
+}
+
+@ public
+class GrowthAlert {
+    let string path
+    let cfg.GrowthRule rule
+    let int bytes
+}
+
+@ public
+class GrowthHistory {
+    let f64 keep
+    mut map<string, list<GrowthPoint>> series
+    mut f64 ∪ none last_time
+}
+
+@ public
+fn new_growth_history(f64 keep) → GrowthHistory {
+    return GrowthHistory {
+        keep ← keep,
+        series ← {},
+        last_time ← null
+    }
+}
+
+@ public
+fn history_record(mut GrowthHistory hist, f64 time, map<string, int> sizes) → void {
+    let f64 ∪ none prev_opt ← hist.last_time
+    if prev_opt ≢ null {
+        if time ≼ prev_opt {
+            return
+        }
+    }
+    let f64 cutoff ← time - hist.keep
+
+    mut map<string, list<GrowthPoint>> next_series ← {}
+    for from sizes.keys() let path {
+        let int bytes ← sizes.get(path) coalesce 0
+        mut list<GrowthPoint> pts ← []
+        let list<GrowthPoint> ∪ none existing ← hist.series.get(path)
+        if existing ≢ null {
+            for from existing let p {
+                pts.append(p)
+            }
+        } elif prev_opt ≢ null {
+            pts.append(GrowthPoint { time ← prev_opt coalesce 0.0, bytes ← 0 })
+        }
+        pts.append(GrowthPoint { time ← time, bytes ← bytes })
+
+        # Keep one point at or before cutoff as baseline.
+        mut int first_inside ← -1
+        for from pts at [i] let p {
+            if p.time ≻ cutoff {
+                first_inside ← i
+                break
+            }
+        }
+        if first_inside ≻ 1 {
+            mut list<GrowthPoint> trimmed ← []
+            for range first_inside - 1 ‥ pts.length() let i {
+                trimmed.append(pts[i])
+            }
+            pts ← trimmed
+        }
+        next_series[path] ← pts
+    }
+
+    hist.last_time ← time
+    hist.series ← next_series
+}
+
+@ public
+fn history_growth(GrowthHistory hist, string path, f64 window) → int ∪ none {
+    let list<GrowthPoint> ∪ none pts_opt ← hist.series.get(path)
+    if pts_opt ≡ null {
+        return null
+    }
+    let list<GrowthPoint> pts ← pts_opt
+    let int n ← pts.length()
+    if n ≡ 0 {
+        return null
+    }
+    let GrowthPoint last ← pts[n - 1]
+    let f64 start ← last.time - window
+    mut int base_bytes ← pts[0].bytes
+    for from pts let p {
+        if p.time ≼ start {
+            base_bytes ← p.bytes
+        }
+    }
+    return last.bytes - base_bytes
+}
+
+@ public
+fn history_top(GrowthHistory hist, f64 window, int count) → list<TopGrower> {
+    mut list<TopGrower> grown ← []
+    for from hist.series.keys() let path {
+        let int ∪ none delta_opt ← history_growth(hist, path, window)
+        if delta_opt ≢ null {
+            let int delta ← delta_opt coalesce 0
+            if delta ≻ 0 {
+                grown.append(TopGrower { path ← path, bytes ← delta })
+            }
+        }
+    }
+    # Sort descending by bytes, tie-break ascending by path.
+    let int n ← grown.length()
+    for exclusive n let i {
+        mut int best ← i
+        for range i + 1 ‥ n let j {
+            let TopGrower a ← grown[j]
+            let TopGrower b ← grown[best]
+            if a.bytes ≻ b.bytes or (a.bytes ≡ b.bytes and a.path ≺ b.path) {
+                best ← j
+            }
+        }
+        if best ≢ i {
+            let TopGrower tmp ← grown[i]
+            grown[i] ← grown[best]
+            grown[best] ← tmp
+        }
+    }
+    mut list<TopGrower> out ← []
+    let int take_n ← when count ≺ n then count else n
+    for exclusive take_n let i {
+        out.append(grown[i])
+    }
+    return out
+}
+
+@ public
+class GrowthAlerter {
+    let list<cfg.GrowthRule> rules
+    mut map<string, f64> last_fired
+}
+
+@ public
+fn new_growth_alerter(list<cfg.GrowthRule> rules) → GrowthAlerter {
+    return GrowthAlerter {
+        rules ← rules,
+        last_fired ← {}
+    }
+}
+
+@ public
+class GrowthCandidate {
+    let string path
+    let int rule_idx
+    let cfg.GrowthRule rule
+    let int bytes
+}
+
+@ public
+fn history_candidates(GrowthHistory hist, list<cfg.GrowthRule> rules, list<string> unit_paths) → list<GrowthCandidate> {
+    let list<string> sorted_paths ← unit_paths.sorted()
+    mut list<GrowthCandidate> out ← []
+    for from sorted_paths let path {
+        for from rules at [idx] let rule {
+            let int ∪ none grown_opt ← history_growth(hist, path, rule.window)
+            if grown_opt ≡ null {
+                continue
+            }
+            let int grown ← grown_opt coalesce 0
+            if grown ≺ rule.bytes {
+                continue
+            }
+            out.append(GrowthCandidate { path ← path, rule_idx ← idx, rule ← rule, bytes ← grown })
+        }
+    }
+    return out
+}
+
+@ public
+fn alerter_fire(mut GrowthAlerter alerter, list<GrowthCandidate> candidates, f64 now) → list<GrowthAlert> {
+    mut list<GrowthAlert> alerts ← []
+    mut map<string, bool> picked ← {}
+    for from candidates let c {
+        let string key ← "§::§"(c.path, c.rule_idx)
+        let f64 ∪ none last_opt ← alerter.last_fired.get(key)
+        if last_opt ≢ null {
+            let f64 last ← last_opt coalesce 0.0
+            if now - last ≺ c.rule.window {
+                continue
+            }
+        }
+        alerter.last_fired[key] ← now
+        if picked.get(c.path) ≡ null {
+            picked[c.path] ← true
+            alerts.append(GrowthAlert { path ← c.path, rule ← c.rule, bytes ← c.bytes })
+        }
+    }
+    return alerts
+}
+
+@ public
+fn pick_idle_builds(list<apple.UnitRow> units, f64 now, f64 age, int count) → list<apple.UnitRow> {
+    mut list<apple.UnitRow> idle ← []
+    for from units let u {
+        if u.kind ≡ "build" and now - u.newest ≽ age and u.bytes ≻ 0 {
+            idle.append(u)
+        }
+    }
+    let int n ← idle.length()
+    for exclusive n let i {
+        mut int best ← i
+        for range i + 1 ‥ n let j {
+            let apple.UnitRow a ← idle[j]
+            let apple.UnitRow b ← idle[best]
+            if a.bytes ≻ b.bytes or (a.bytes ≡ b.bytes and a.path ≺ b.path) {
+                best ← j
+            }
+        }
+        if best ≢ i {
+            let apple.UnitRow tmp ← idle[i]
+            idle[i] ← idle[best]
+            idle[best] ← tmp
+        }
+    }
+    mut list<apple.UnitRow> out ← []
+    let int take_n ← when count ≺ n then count else n
+    for exclusive take_n let i {
+        out.append(idle[i])
+    }
+    return out
+}
+
+# --- Finder-style formatting ---
+
+fn format_scaled(string sign, f64 scaled, string unit) → string {
+    if scaled ≽ 100.0 {
+        let int whole ← scaled ↦ int via half_even ⊥ 0
+        return "§§ §"(sign, whole, unit)
+    }
+    let int tenths ← (scaled * 10.0) ↦ int via half_even ⊥ 0
+    let int whole ← tenths / 10
+    let int frac ← tenths % 10
+    return "§§.§ §"(sign, whole, frac, unit)
+}
+
+@ public
+fn format_bytes(int value) → string {
+    let string sign ← when value ≺ 0 then "-" else ""
+    let int mag_i ← when value ≺ 0 then -value else value
+    let f64 mag ← mag_i ↦ f64
+    if mag ≽ 1000000000000.0 {
+        return format_scaled(sign, mag / 1000000000000.0, "TB")
+    }
+    if mag ≽ 1000000000.0 {
+        return format_scaled(sign, mag / 1000000000.0, "GB")
+    }
+    if mag ≽ 1000000.0 {
+        return format_scaled(sign, mag / 1000000.0, "MB")
+    }
+    if mag ≽ 1000.0 {
+        return format_scaled(sign, mag / 1000.0, "KB")
+    }
+    return "§§ B"(sign, mag_i)
+}
+
+@ public
+fn format_duration(f64 seconds) → string {
+    if seconds ≺ 60.0 {
+        return "under a minute"
+    }
+    let int minutes ← (seconds / 60.0) ↦ int via half_even ⊥ 0
+    if minutes ≺ 60 {
+        return "§ min"(minutes)
+    }
+    let int hours ← minutes / 60
+    if hours ≺ 48 {
+        let int rest ← minutes % 60
+        if rest ≡ 0 or hours ≽ 10 {
+            return "§ h"(hours)
+        }
+        return "§ h § min"(hours, rest)
+    }
+    return "§ d"(hours / 24)
+}
+
+@ public
+fn format_path(string path, string home) → string {
+    if cfg.path_contains(home, path) {
+        return "~" + path[home.length() ‥ path.length()]
+    }
+    return path
+}
+
+@ public
+fn short_label(string path, string home) → string {
+    let string short ← format_path(path, home)
+    if short.length() ≼ 56 {
+        return short
+    }
+    let list<string> parts ← short.split("/")
+    let int n ← parts.length()
+    if n ≼ 5 {
+        return short
+    }
+    return "§/§/…/§/§/§"(parts[0], parts[1], parts[n - 3], parts[n - 2], parts[n - 1])
+}

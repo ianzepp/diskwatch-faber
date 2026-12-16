@@ -1,0 +1,34 @@
+# Diskwatch (Faber) config. Every key is optional; these are the defaults.
+# Copy to ~/.config/diskwatch/config.toml and change what you need.
+
+[disk]
+# Any path on the volume to report. "/" is the startup disk.
+volume = "/"
+sample_seconds = 30
+# Each sends one notification when crossed.
+warn_percents = [80, 85, 90]
+# Opens a panel that stays until closed or usage drops.
+critical_percent = 95
+# Usage must fall this many points below a level before it can fire again.
+rearm_margin = 2
+# Warn, then open the panel, when the disk is on track to fill within these times.
+full_warn_minutes = 60
+full_critical_minutes = 15
+
+[watch]
+# Folders whose growth is tracked. Roots must not nest.
+roots = ["~/work", "~/repos", "~/.cargo", "~/.Trash"]
+# Folders counted as one unit, with no build or repo detection inside.
+whole = ["~/.Trash", "~/.cargo/registry", "~/.cargo/git"]
+
+[growth]
+# Alert when one unit grows by this much within this time.
+short_minutes = 5
+short_gb = 5
+long_minutes = 60
+long_gb = 20
+
+[idle]
+# The menu lists the largest build folders unchanged for this long.
+days = 7
+count = 5

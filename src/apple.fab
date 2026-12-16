@@ -1,0 +1,381 @@
++++ toml
+locale = "en"
+
++++ faber
+# Apple macOS desktop host contracts (`@faberlang/apple:*`).
+#
+# Every host call uses canonical `answer 'apple:...' (...) external` declarations,
+# which `faber-emit-swift` lowers to a compile-time checked Swift `FaberHost`
+# protocol implemented by `AppleHost.swift`.
+
+@ public
+class VolumeSpace {
+    let f64 time
+    let int total
+    let int available
+}
+
+@ public
+class StatusButton {
+    let string symbol
+    let string title
+    let string severity
+}
+
+@ public
+class MenuItem {
+    let string kind
+    let string title
+    let string amount
+    let string suffix
+    let string action
+    let string payload
+    let string tooltip
+    let string key_equiv
+    let bool bold
+    let bool indent
+    let bool enabled
+}
+
+@ public
+class NotifyReq {
+    let string id
+    let string title
+    let string body
+    let string reveal_path
+}
+
+@ public
+class HudShow {
+    let string slot
+    let string title
+    let string detail
+}
+
+@ public
+class IndexInit {
+    let list<string> roots
+    let list<string> whole
+    let string snapshot_name
+}
+
+@ public
+class UnitRow {
+    let string path
+    let string kind
+    let int bytes
+    let f64 newest
+}
+
+@ public
+class RootStatus {
+    let string root
+    let string state
+}
+
+@ public
+class IndexSnapshot {
+    let bool live
+    let int folders
+    let list<UnitRow> units
+    let list<RootStatus> root_states
+}
+
+# --- OS / Foundation routes ---
+
+answer 'apple:os/home_dir' () external → string
+answer 'apple:os/env' (string name) external → list<string>
+answer 'apple:os/now_secs' () external → f64
+answer 'apple:os/log' (string msg) external → void
+answer 'apple:os/format_clock_time' (f64 epoch_secs) external → string
+
+# --- Filesystem & volume routes ---
+
+answer 'apple:fs/read_text' (string path) external → list<string>
+answer 'apple:fs/resolve_path' (string path) external → string
+answer 'apple:fs/volume_space' (string path) external → list<int>
+answer 'apple:fs/request_volume_space' (string path) external → void
+
+# --- App lifecycle & timers ---
+
+answer 'apple:app/set_policy' (string policy) external → void
+answer 'apple:app/start_timer' (f64 interval_secs) external → void
+answer 'apple:app/quit' () external → void
+
+# --- Menubar & workspace ---
+
+answer 'apple:macos/menubar/set_button' (StatusButton btn) external → void
+answer 'apple:macos/menubar/set_menu' (list<MenuItem> items) external → void
+answer 'apple:macos/workspace/reveal' (string path) external → void
+answer 'apple:macos/workspace/open_url' (string url) external → void
+
+# --- Notifications & floating HUD panels ---
+
+answer 'apple:notify/post' (NotifyReq req) external → void
+answer 'apple:notify/is_allowed' () external → bool
+answer 'apple:macos/hud/show' (HudShow req) external → void
+answer 'apple:macos/hud/hide' (string slot) external → void
+
+# --- Background directory size index + FSEvents ---
+
+answer 'apple:macos/index/start' (IndexInit req) external → void
+answer 'apple:macos/index/request_report' () external → void
+answer 'apple:macos/index/scan_sync' (IndexInit req) external → list<string>
+answer 'apple:macos/index/rescan' () external → void
+answer 'apple:macos/index/save_now' () external → void
+
+# --- Ergonomic wrappers ---
+
+@ public
+fn home_dir() → string {
+    return call 'apple:os/home_dir' ↦ string ⊥ ""
+}
+
+@ public
+fn env(string name) → string ∪ none {
+    let list<string> box ← call 'apple:os/env' (name) ↦ list<string> ⊥ []
+    return box.get(0)
+}
+
+@ public
+fn now_secs() → f64 {
+    return call 'apple:os/now_secs' ↦ f64 ⊥ 0.0
+}
+
+@ public
+fn log(string msg) → void {
+    do { return call 'apple:os/log' (msg) ↦ void } catch err {}
+}
+
+@ public
+fn format_clock_time(f64 epoch_secs) → string {
+    return call 'apple:os/format_clock_time' (epoch_secs) ↦ string ⊥ ""
+}
+
+@ public
+fn read_text(string path) → string ∪ none {
+    let list<string> box ← call 'apple:fs/read_text' (path) ↦ list<string> ⊥ []
+    return box.get(0)
+}
+
+@ public
+fn resolve_path(string path) → string {
+    return call 'apple:fs/resolve_path' (path) ↦ string ⊥ path
+}
+
+@ public
+fn volume_space(string path) → VolumeSpace ∪ none {
+    let list<int> raw ← call 'apple:fs/volume_space' (path) ↦ list<int> ⊥ []
+    if raw.length() ≺ 3 {
+        return null
+    }
+    let f64 t ← (raw[0] ↦ f64) / 1000.0
+    return VolumeSpace { time ← t, total ← raw[1], available ← raw[2] }
+}
+
+@ public
+fn request_volume_space(string path) → void {
+    do { return call 'apple:fs/request_volume_space' (path) ↦ void } catch err {}
+}
+
+@ public
+fn set_policy(string policy) → void {
+    do { return call 'apple:app/set_policy' (policy) ↦ void } catch err {}
+}
+
+@ public
+fn start_timer(f64 interval_secs) → void {
+    do { return call 'apple:app/start_timer' (interval_secs) ↦ void } catch err {}
+}
+
+@ public
+fn quit() → void {
+    do { return call 'apple:app/quit' ↦ void } catch err {}
+}
+
+@ public
+fn set_button(string symbol, string title, string severity) → void {
+    let StatusButton btn ← StatusButton { symbol ← symbol, title ← title, severity ← severity }
+    do { return call 'apple:macos/menubar/set_button' (btn) ↦ void } catch err {}
+}
+
+@ public
+fn set_menu(list<MenuItem> items) → void {
+    do { return call 'apple:macos/menubar/set_menu' (items) ↦ void } catch err {}
+}
+
+@ public
+fn reveal(string path) → void {
+    do { return call 'apple:macos/workspace/reveal' (path) ↦ void } catch err {}
+}
+
+@ public
+fn open_url(string url) → void {
+    do { return call 'apple:macos/workspace/open_url' (url) ↦ void } catch err {}
+}
+
+@ public
+fn notify_post(string id, string title, string body, string reveal_path) → void {
+    let NotifyReq req ← NotifyReq { id ← id, title ← title, body ← body, reveal_path ← reveal_path }
+    do { return call 'apple:notify/post' (req) ↦ void } catch err {}
+}
+
+@ public
+fn notify_allowed() → bool {
+    return call 'apple:notify/is_allowed' ↦ bool ⊥ false
+}
+
+@ public
+fn hud_show(string slot, string title, string detail) → void {
+    let HudShow req ← HudShow { slot ← slot, title ← title, detail ← detail }
+    do { return call 'apple:macos/hud/show' (req) ↦ void } catch err {}
+}
+
+@ public
+fn hud_hide(string slot) → void {
+    do { return call 'apple:macos/hud/hide' (slot) ↦ void } catch err {}
+}
+
+@ public
+fn index_start(list<string> roots, list<string> whole, string snapshot_name) → void {
+    let IndexInit req ← IndexInit { roots ← roots, whole ← whole, snapshot_name ← snapshot_name }
+    do { return call 'apple:macos/index/start' (req) ↦ void } catch err {}
+}
+
+@ public
+fn index_request_report() → void {
+    do { return call 'apple:macos/index/request_report' ↦ void } catch err {}
+}
+
+@ public
+fn decode_index_snapshot(list<string> rows) → IndexSnapshot {
+    mut bool live ← false
+    mut int folders ← 0
+    mut list<UnitRow> units ← []
+    mut list<RootStatus> root_states ← []
+
+    for from rows let row {
+        let list<string> parts ← row.split("\t")
+        if parts.length() ≡ 0 {
+            continue
+        }
+        let string tag ← parts[0]
+        if tag ≡ "H" and parts.length() ≽ 3 {
+            live ← parts[1] ≡ "1"
+            folders ← parts[2] ↦ int ⊥ 0
+        } elif tag ≡ "R" and parts.length() ≽ 3 {
+            root_states.append(RootStatus { root ← parts[2], state ← parts[1] })
+        } elif tag ≡ "U" and parts.length() ≽ 5 {
+            let int bytes ← parts[2] ↦ int ⊥ 0
+            let int newest_ms ← parts[3] ↦ int ⊥ 0
+            let f64 newest ← (newest_ms ↦ f64) / 1000.0
+            units.append(UnitRow { path ← parts[4], kind ← parts[1], bytes ← bytes, newest ← newest })
+        }
+    }
+
+    return IndexSnapshot { live ← live, folders ← folders, units ← units, root_states ← root_states }
+}
+
+@ public
+fn index_scan_sync(list<string> roots, list<string> whole, string snapshot_name) → IndexSnapshot {
+    let IndexInit req ← IndexInit { roots ← roots, whole ← whole, snapshot_name ← snapshot_name }
+    let list<string> rows ← call 'apple:macos/index/scan_sync' (req) ↦ list<string> ⊥ []
+    return decode_index_snapshot(rows)
+}
+
+@ public
+fn index_rescan() → void {
+    do { return call 'apple:macos/index/rescan' ↦ void } catch err {}
+}
+
+@ public
+fn index_save_now() → void {
+    do { return call 'apple:macos/index/save_now' ↦ void } catch err {}
+}
+
+# --- Menu item constructors ---
+
+@ public
+fn menu_separator() → MenuItem {
+    return MenuItem {
+        kind ← "separator",
+        title ← "",
+        amount ← "",
+        suffix ← "",
+        action ← "",
+        payload ← "",
+        tooltip ← "",
+        key_equiv ← "",
+        bold ← false,
+        indent ← false,
+        enabled ← false
+    }
+}
+
+@ public
+fn menu_header(string title) → MenuItem {
+    return MenuItem {
+        kind ← "header",
+        title ← title,
+        amount ← "",
+        suffix ← "",
+        action ← "",
+        payload ← "",
+        tooltip ← "",
+        key_equiv ← "",
+        bold ← false,
+        indent ← false,
+        enabled ← false
+    }
+}
+
+@ public
+fn menu_label(string title, bool bold, bool indent) → MenuItem {
+    return MenuItem {
+        kind ← "label",
+        title ← title,
+        amount ← "",
+        suffix ← "",
+        action ← "",
+        payload ← "",
+        tooltip ← "",
+        key_equiv ← "",
+        bold ← false or bold,
+        indent ← indent,
+        enabled ← false
+    }
+}
+
+@ public
+fn menu_action(string title, string action, string payload, string tooltip, string key_equiv, bool enabled) → MenuItem {
+    return MenuItem {
+        kind ← "action",
+        title ← title,
+        amount ← "",
+        suffix ← "",
+        action ← action,
+        payload ← payload,
+        tooltip ← tooltip,
+        key_equiv ← key_equiv,
+        bold ← false,
+        indent ← false,
+        enabled ← enabled
+    }
+}
+
+@ public
+fn menu_reveal(string amount, string title, string suffix, string path) → MenuItem {
+    return MenuItem {
+        kind ← "reveal",
+        title ← title,
+        amount ← amount,
+        suffix ← suffix,
+        action ← "reveal",
+        payload ← path,
+        tooltip ← path,
+        key_equiv ← "",
+        bold ← false,
+        indent ← true,
+        enabled ← true
+    }
+}

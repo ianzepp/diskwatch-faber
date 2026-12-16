@@ -1,0 +1,18 @@
+[package]
+name = "diskwatch-faber"
+version = "0.1.0"
+edition = "balbus"
+
+[locale]
+locale = "en"
+
+[paths]
+source = "src"
+entry = "main.fab"
+
+[routes]
+apple = "@faberlang/apple"
+dw = "@ianzepp/diskwatch"
+
+[check]
+complexity-budget = 45
